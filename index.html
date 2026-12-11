@@ -119,8 +119,9 @@ button{cursor:pointer}
       <div id="editBanner" class="edit-banner" hidden><span id="editTxt">Modificando pedido</span><button type="button" id="cancelEdit">Cancelar cambios</button></div>
       <div id="avisoRO" class="aviso-ro" hidden>Esta cuenta solo puede ver los pedidos. Para ingresarlos, pida acceso como colaborador.</div>
       <div class="fila2" style="margin-top:12px">
-        <label class="campo">Cliente<input id="cliente" autocomplete="off" placeholder="Nombre o seña"></label>
-        <label class="campo">Nota<input id="nota" autocomplete="off" placeholder="Sin cebolla, para llevar…"></label>
+        <label class="campo">Nombre<input id="cliente" autocomplete="off" placeholder="Opcional"></label>
+        <label class="campo">Número<input id="numero" autocomplete="off" inputmode="numeric" maxlength="8" placeholder="Opcional"></label>
+        <label class="campo" style="grid-column:1/-1">Nota<input id="nota" autocomplete="off" placeholder="Sin cebolla, para llevar…"></label>
       </div>
       <h2 id="t-menu" style="font-size:1.6rem;margin-top:16px">Menú</h2>
       <div id="menu"></div>
@@ -192,6 +193,7 @@ body.tv .top,body.tv .barra,body.tv .toast{display:none!important}
 .tk .h{display:flex;align-items:baseline;gap:calc(10px*var(--k));padding:calc(10px*var(--k)) calc(16px*var(--k)) calc(6px*var(--k));flex-wrap:wrap}
 .tk .h .n{font-weight:700;font-size:calc(max(43px,2.9vw)*var(--k));line-height:1}
 .tk .h .c{font-weight:700;font-size:calc(max(23px,1.55vw)*var(--k))}
+.tk .h .c.solo{font-size:calc(max(34px,2.3vw)*var(--k));line-height:1.05}
 .tk .h .t{margin-left:auto;font-weight:700;color:#5A4026;font-size:calc(max(18px,1.2vw)*var(--k))}
 .tk ul{list-style:none;margin:0;padding:calc(4px*var(--k)) calc(16px*var(--k)) calc(10px*var(--k));display:grid;gap:calc(6px*var(--k));font-size:calc(max(23px,1.6vw)*var(--k));font-weight:700;line-height:1.15}
 .tk ul li{display:grid;grid-template-columns:1.8ch minmax(0,1fr);column-gap:calc(8px*var(--k))}
@@ -308,6 +310,9 @@ const horaDe=ms=>new Date(ms).toLocaleTimeString('es-CR',{hour:'numeric',minute:
 const pagado=o=>(Array.isArray(o.pagos)?o.pagos:[]).reduce((a,p)=>a+(+p.monto||0),0);
 function pagoDe(o){const p=pagado(o),t=+o.total||0;if(t>0&&p>=t)return{k:'ok',t:'Pagado'};return{k:'pend',t:'Falta pagar'}}
 const itemsTxt=o=>(Array.isArray(o.items)?o.items:[]).map(i=>(+i.q||0)+'× '+i.n).join(', ');
+const numDe=o=>{const n=String(o.num??'').trim();return n?'#'+n:''};
+const identidad=o=>[numDe(o),String(o.cliente||'').trim()].filter(Boolean).join(' ')||'Pedido sin nombre';
+const encabezado=(o,nc,cc)=>{const n=numDe(o),c=String(o.cliente||'').trim();return (n?`<span class="${nc}">${esc(n)}</span>`:'')+(c?`<span class="${cc}${n?'':' solo'}">${esc(c)}</span>`:'')+(!n&&!c?`<span class="${cc} solo">Sin nombre</span>`:'')};
 const nombre=c=>{const s=String(c||'').split('@')[0];return s?s.charAt(0).toUpperCase()+s.slice(1):''};
 const low=s=>String(s||'').trim().toLowerCase();
 
@@ -347,7 +352,7 @@ function renderCart(){
   if(o&&pagado(o)>0){yp.hidden=false;const d=t-pagado(o);yp.textContent='Ya pagó '+col(pagado(o))+(d>0?' · falta '+col(d):d<0?' · hay que devolver '+col(-d):' · completo')}else yp.hidden=true;
   const ops=[['pend','Falta pagar'],['Pagado','Pagado']];
   $('pagoChips').innerHTML=ops.map(([k,l])=>`<button type="button" class="chip" data-pago="${k}" aria-pressed="${pago===k}">${esc(l)}</button>`).join('');
-  $('tituloPanel').textContent=editando&&o?'Pedido #'+o.num:'Pedido nuevo';
+  $('tituloPanel').textContent=editando&&o?'Modificando: '+identidad(o):'Pedido nuevo';
 }
 function refrescarPedido(){renderMenu();renderCart()}
 document.addEventListener('click',e=>{
@@ -356,10 +361,9 @@ document.addEventListener('click',e=>{
   else if(s){const k=s.dataset.sub;cart[k]=Math.max(0,(cart[k]||0)-1);if(!cart[k])delete cart[k];refrescarPedido()}
   else if(p){pago=p.dataset.pago;renderCart()}
 });
-function limpiar(){cart={};editando=null;pago='pend';$('cliente').value='';$('nota').value='';$('editBanner').hidden=true;refrescarPedido()}
+function limpiar(){cart={};editando=null;pago='pend';$('cliente').value='';$('numero').value='';$('nota').value='';$('editBanner').hidden=true;refrescarPedido()}
 $('cancelEdit').addEventListener('click',limpiar);
 
-function siguienteNum(){return orders.reduce((a,o)=>Math.max(a,+o.num||0),0)+1}
 function errEscritura(e){
   if(e&&e.code==='permission-denied'){toast('Esta cuenta no tiene permiso para ese cambio')}
   else toast('No se pudo guardar. Revise la conexión e intente de nuevo');
@@ -371,20 +375,19 @@ $('enviar').addEventListener('click',()=>{
   if(!puedeEscribir)return;
   const items=MENU.filter(m=>cart[m.id]).map(m=>({id:m.id,n:m.n,p:m.p,q:cart[m.id]}));
   if(!items.length)return;
-  const total=items.reduce((a,i)=>a+i.p*i.q,0),cliente=$('cliente').value.trim().slice(0,60),nota=$('nota').value.trim().slice(0,140),ahora=Date.now();
+  const total=items.reduce((a,i)=>a+i.p*i.q,0),cliente=$('cliente').value.trim().slice(0,60),num=$('numero').value.trim().slice(0,8),nota=$('nota').value.trim().slice(0,140),ahora=Date.now();
   if(editando){
     const o=orders.find(x=>x.id===editando);
     if(!o){toast('Ese pedido ya no está');limpiar();return}
     const pagos=[...(Array.isArray(o.pagos)?o.pagos:[])];
     const dif=total-pagado(o);
     if(pago!=='pend'&&dif>0)pagos.push({m:pago,monto:dif,t:ahora});
-    escribir(updateDoc(ref(o.id),{items,total,cliente,nota,pagos,estado:'activa',mod:true,editada:ahora}));
-    toast('Pedido #'+o.num+' actualizado en pantalla');
+    escribir(updateDoc(ref(o.id),{items,total,cliente,num,nota,pagos,estado:'activa',mod:true,editada:ahora}));
+    toast(identidad({num,cliente})+' actualizado en pantalla');
   }else{
-    const num=siguienteNum();
     const pagos=pago!=='pend'?[{m:pago,monto:total,t:ahora}]:[];
     escribir(addDoc(ordenesCol,{num,cliente,nota,items,total,pagos,estado:'activa',mod:false,creada:ahora,dia,por:me}));
-    toast('Pedido #'+num+' enviado a la pantalla');
+    toast(identidad({num,cliente})+' enviado a la pantalla');
   }
   limpiar();
 });
@@ -407,7 +410,7 @@ function renderLista(){
     if(o.estado!=='anulada'&&pg.k!=='ok')acc+=`<button type="button" data-acc="cobrar" data-id="${esc(o.id)}">Cobrar</button>`;
     if(o.estado!=='anulada'&&puedeAnular)acc+=`<button type="button" class="anular" data-acc="anular" data-id="${esc(o.id)}">Anular</button>`;
     if(!puedeEscribir)acc='';
-    return `<li class="ord${o.estado==='anulada'?' anulada':''}"><div class="cab"><span class="num">#${esc(o.num)}</span><span class="cli">${esc(o.cliente||'Sin nombre')}</span>${o.estado==='anulada'?'<span class="tag gris">Anulada</span>':`<span class="tag ${pg.k}">${esc(pg.t)}</span>`}${o.mod&&o.estado!=='anulada'?'<span class="tag mod">Modificado</span>':''}<span class="hora">${horaDe(o.creada)}${quien}</span></div><div class="its">${esc(itemsTxt(o))}${o.nota?' — '+esc(o.nota):''}</div>${o.estado==='anulada'&&o.motivo?`<div class="its" style="text-decoration:none">Motivo: ${esc(o.motivo)}</div>`:''}<div class="cab"><b>${col(o.total)}</b></div>${acc?`<div class="acc">${acc}</div>`:''}</li>`;
+    return `<li class="ord${o.estado==='anulada'?' anulada':''}"><div class="cab">${encabezado(o,'num','cli')}${o.estado==='anulada'?'<span class="tag gris">Anulada</span>':`<span class="tag ${pg.k}">${esc(pg.t)}</span>`}${o.mod&&o.estado!=='anulada'?'<span class="tag mod">Modificado</span>':''}<span class="hora">${horaDe(o.creada)}${quien}</span></div><div class="its">${esc(itemsTxt(o))}${o.nota?' — '+esc(o.nota):''}</div>${o.estado==='anulada'&&o.motivo?`<div class="its" style="text-decoration:none">Motivo: ${esc(o.motivo)}</div>`:''}<div class="cab"><b>${col(o.total)}</b></div>${acc?`<div class="acc">${acc}</div>`:''}</li>`;
   }).join('');
 }
 document.addEventListener('click',e=>{
@@ -417,14 +420,14 @@ document.addEventListener('click',e=>{
   const acc=b.dataset.acc;
   if(acc==='editar'){
     editando=o.id;cart={};(o.items||[]).forEach(i=>{if(MENU.some(m=>m.id===i.id))cart[i.id]=(cart[i.id]||0)+(+i.q||0)});
-    $('cliente').value=o.cliente||'';$('nota').value=o.nota||'';pago='pend';
-    $('editTxt').textContent='Modificando pedido #'+o.num+(o.cliente?' de '+o.cliente:'');$('editBanner').hidden=false;
+    $('cliente').value=o.cliente||'';$('numero').value=String(o.num??'');$('nota').value=o.nota||'';pago='pend';
+    $('editTxt').textContent='Modificando: '+identidad(o);$('editBanner').hidden=false;
     refrescarPedido();window.scrollTo({top:0,behavior:'smooth'});return;
   }
   if(acc==='listo'||acc==='fila'){
     const antes=o.estado,nuevo=acc==='listo'?'lista':'activa';
     escribir(updateDoc(ref(o.id),{estado:nuevo,cambio:Date.now()}));
-    toast(acc==='listo'?'#'+o.num+' entregado':'#'+o.num+' volvió a la fila',()=>escribir(updateDoc(ref(o.id),{estado:antes})));
+    toast(acc==='listo'?identidad(o)+' entregado':identidad(o)+' volvió a la fila',()=>escribir(updateDoc(ref(o.id),{estado:antes})));
     return;
   }
   if(acc==='cobrar')abrirCobro(o);
@@ -435,21 +438,21 @@ document.addEventListener('click',e=>{
 const dlg=$('dlg'),dform=$('dlgForm');
 function abrirCobro(o){
   const falta=(+o.total||0)-pagado(o);
-  dform.innerHTML=`<h2>Cobrar pedido #${esc(o.num)}</h2><p>${esc(o.cliente||'Sin nombre')} · ${col(falta)}</p><div class="fin"><button class="btn btn-sec" value="">Cancelar</button><button class="btn btn-maiz" value="Pagado">Marcar como pagado</button></div>`;
+  dform.innerHTML=`<h2>Cobrar</h2><p>${esc(identidad(o))} · ${col(falta)}</p><div class="fin"><button class="btn btn-sec" value="">Cancelar</button><button class="btn btn-maiz" value="Pagado">Marcar como pagado</button></div>`;
   dlg.onclose=()=>{if(dlg.returnValue!=='Pagado')return;
     const pagos=[...(Array.isArray(o.pagos)?o.pagos:[]),{m:'Pagado',monto:falta,t:Date.now()}];
-    escribir(updateDoc(ref(o.id),{pagos}));toast('#'+o.num+' marcado como pagado')};
+    escribir(updateDoc(ref(o.id),{pagos}));toast(identidad(o)+' marcado como pagado')};
   dlg.returnValue='';dlg.showModal();
 }
 function abrirAnular(o){
-  dform.innerHTML=`<h2>Anular pedido #${esc(o.num)}</h2><p>${esc(itemsTxt(o))} · ${col(o.total)}${pagado(o)>0?' · ya había pagado '+col(pagado(o))+', recuerde devolverlo':''}</p><div class="campo" style="margin-bottom:6px">Motivo</div><div class="chips" id="motivos">${MOTIVOS.map((m,i)=>`<button type="button" class="chip" data-mot="${i}" aria-pressed="${i===0}">${m}</button>`).join('')}</div><label class="campo" style="margin-top:10px">Detalle (opcional)<input id="motivoTxt" maxlength="120" autocomplete="off"></label><div class="fin"><button class="btn btn-sec" value="">No anular</button><button class="btn btn-rojo" value="si">Anular orden</button></div>`;
+  dform.innerHTML=`<h2>Anular: ${esc(identidad(o))}</h2><p>${esc(itemsTxt(o))} · ${col(o.total)}${pagado(o)>0?' · ya había pagado '+col(pagado(o))+', recuerde devolverlo':''}</p><div class="campo" style="margin-bottom:6px">Motivo</div><div class="chips" id="motivos">${MOTIVOS.map((m,i)=>`<button type="button" class="chip" data-mot="${i}" aria-pressed="${i===0}">${m}</button>`).join('')}</div><label class="campo" style="margin-top:10px">Detalle (opcional)<input id="motivoTxt" maxlength="120" autocomplete="off"></label><div class="fin"><button class="btn btn-sec" value="">No anular</button><button class="btn btn-rojo" value="si">Anular orden</button></div>`;
   let mot=0;
   $('motivos').onclick=e=>{const c=e.target.closest('[data-mot]');if(!c)return;mot=+c.dataset.mot;[...$('motivos').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===mot))};
   dlg.onclose=()=>{if(dlg.returnValue!=='si')return;
     const det=($('motivoTxt')?.value||'').trim(),motivo=MOTIVOS[mot]+(det?': '+det:''),antes=o.estado;
     escribir(updateDoc(ref(o.id),{estado:'anulada',motivo,anulada:Date.now(),anuladaPor:me}));
     if(editando===o.id)limpiar();
-    toast('#'+o.num+' anulada',()=>escribir(updateDoc(ref(o.id),{estado:antes})));
+    toast(identidad(o)+' anulado',()=>escribir(updateDoc(ref(o.id),{estado:antes})));
   };
   dlg.returnValue='';dlg.showModal();
 }
@@ -485,7 +488,7 @@ function renderTV(){
   if(tvVista==='listos'){
     $('tablero').innerHTML=listos.length?listos.map(o=>{
       const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.cambio||+o.creada||now))/60000));
-      return `<article class="tk listo"><div class="h"><span class="n">#${esc(o.num)}</span><span class="c">${esc(o.cliente||'')}</span><span class="t">Listo ${min<1?'ahora':'hace '+min+' min'}</span></div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie ${pg.k}"><span class="pg">${esc(pg.t)}</span><span class="tot">${col(o.total)}</span></div></article>`;
+      return `<article class="tk listo"><div class="h">${encabezado(o,'n','c')}<span class="t">Listo ${min<1?'ahora':'hace '+min+' min'}</span></div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie ${pg.k}"><span class="pg">${esc(pg.t)}</span><span class="tot">${col(o.total)}</span></div></article>`;
     }).join(''):`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Todavía no hay pedidos listos':'Conectando…'}</b>${cargado?'Aquí aparecen los pedidos marcados como listos hoy.':''}</div>`;
     return;
   }
@@ -493,7 +496,7 @@ function renderTV(){
   if(!ls.length){$('tablero').innerHTML=`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Sin pedidos en fila':'Conectando…'}</b>${cargado?'Los pedidos nuevos aparecen aquí al instante.':''}</div>`;return}
   $('tablero').innerHTML=ls.map(o=>{
     const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.creada||now))/60000)),nuevo=!primera&&!vistos.has(o.id+':'+(o.editada||0));
-    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}"><div class="h"><span class="n">#${esc(o.num)}</span><span class="c">${esc(o.cliente||'')}</span><span class="t">${min<1?'ahora':'hace '+min+' min'}</span></div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<span class="tot">${col(o.total)}</span></div></article>`;
+    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}"><div class="h">${encabezado(o,'n','c')}<span class="t">${min<1?'ahora':'hace '+min+' min'}</span></div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<span class="tot">${col(o.total)}</span></div></article>`;
   }).join('');
   ls.forEach(o=>vistos.add(o.id+':'+(o.editada||0)));primera=false;
 }
@@ -513,7 +516,7 @@ function renderCierre(){
   $('cifras').innerHTML=`<div class="cifra grande"><span>Vendido</span><b>${col(vendido)}</b></div><div class="cifra"><span>Cobrado</span><b>${col(cobrado)}</b></div><div class="cifra${pend>0?' alerta':''}"><span>Pendiente de cobro</span><b>${col(pend)}</b></div><div class="cifra"><span>Pedidos</span><b>${val.length}</b></div>`;
   const pp={};val.forEach(o=>(o.items||[]).forEach(i=>{pp[i.n]=(pp[i.n]||0)+(+i.q||0)}));
   barras($('porProducto'),Object.entries(pp).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,v+' u.']),'');
-  $('anuladas').innerHTML=an.length?an.map(o=>`<li><b>#${esc(o.num)} ${esc(o.cliente||'')}</b> · ${col(o.total)} — ${esc(itemsTxt(o))}<br><span style="color:var(--soft)">${esc(o.motivo||'Sin motivo')}${pagado(o)>0?' · tenía '+col(pagado(o))+' pagado':''}</span></li>`).join(''):'<li class="vacio" style="border:0">Ninguna.</li>';
+  $('anuladas').innerHTML=an.length?an.map(o=>`<li><b>${esc(identidad(o))}</b> · ${col(o.total)} — ${esc(itemsTxt(o))}<br><span style="color:var(--soft)">${esc(o.motivo||'Sin motivo')}${pagado(o)>0?' · tenía '+col(pagado(o))+' pagado':''}</span></li>`).join(''):'<li class="vacio" style="border:0">Ninguna.</li>';
 }
 $('cierreDia').addEventListener('change',e=>{
   const v=e.target.value;if(!v||!me)return;cierreDia=v;unsubC?.();unsubC=null;cierreOrders=null;
