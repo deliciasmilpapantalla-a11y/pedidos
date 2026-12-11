@@ -175,31 +175,32 @@ button{cursor:pointer}
 <style>
 body.tv{background:var(--comal)}
 body.tv .top,body.tv .barra,body.tv .toast{display:none!important}
-.tv-v{min-height:100vh;background:var(--comal);color:#FFF3D6;padding:0 0 28px;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:1.25}
-.tv-cab{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;padding:18px 24px}
-.tv-cab h1{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:max(40px,3.2vw);color:var(--maiz)}
-.tv-cab .cuenta{font-weight:700;font-size:max(30px,2vw);color:#F1DCAE}
-.tv-cab .reloj{margin-left:auto;font-weight:700;font-size:max(40px,3vw)}
-.tv-cab button{font-family:Arial,Helvetica,sans-serif;background:transparent;color:#D9C49B;border:2px solid #4A3620;border-radius:999px;padding:10px 20px;font-size:25px;font-weight:700;min-height:48px}
-.tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(400px,30vw),1fr));gap:22px;padding:0 24px}
-.tk{background:#FFF7E2;color:#1A120A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;border:6px solid #FFF7E2;border-top:22px solid var(--maiz)}
+.tv-v{min-height:100vh;background:var(--comal);color:#FFF3D6;padding:0 0 22px;font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:1.25}
+.tv-cab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px 20px}
+.tv-cab h1{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:max(30px,2.4vw);color:var(--maiz)}
+.tv-cab .cuenta{font-weight:700;font-size:max(22px,1.5vw);color:#F1DCAE}
+.tv-cab .reloj{margin-left:auto;font-weight:700;font-size:max(30px,2.2vw)}
+.tv-cab button{font-family:Arial,Helvetica,sans-serif;background:transparent;color:#D9C49B;border:2px solid #4A3620;border-radius:999px;padding:8px 16px;font-size:20px;font-weight:700;min-height:44px}
+.tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(280px,22vw),1fr));gap:16px;padding:0 20px}
+.tk{background:#FFF7E2;color:#1A120A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;border:5px solid #FFF7E2;border-top:16px solid var(--maiz)}
 .tk.pend{border-top-color:#C8102E}.tk.falta{border-top-color:#E27A12}.tk.ok{border-top-color:#1E9E52}
-.tk .h{display:flex;align-items:baseline;gap:14px;padding:14px 20px 8px;flex-wrap:wrap}
-.tk .h .n{font-weight:700;font-size:max(64px,4.2vw);line-height:1}
-.tk .h .c{font-weight:700;font-size:max(34px,2.2vw)}
-.tk .h .t{margin-left:auto;font-weight:700;color:#5A4026;font-size:max(28px,1.7vw)}
-.tk ul{list-style:none;margin:0;padding:6px 20px 14px;display:grid;gap:8px;font-size:max(34px,2.3vw);font-weight:700;line-height:1.15}
-.tk ul b{display:inline-block;min-width:2.4ch;color:#B8570B}
-.tk .nota{margin:0 20px 14px;background:#FCEBBE;border-radius:12px;padding:8px 14px;font-weight:700;font-size:max(28px,1.8vw)}
-.tk .pie{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 20px;background:#FCEBBE;font-weight:700;font-size:max(28px,1.8vw)}
+.tk .h{display:flex;align-items:baseline;gap:10px;padding:10px 16px 6px;flex-wrap:wrap}
+.tk .h .n{font-weight:700;font-size:max(48px,3.2vw);line-height:1}
+.tk .h .c{font-weight:700;font-size:max(26px,1.7vw)}
+.tk .h .t{margin-left:auto;font-weight:700;color:#5A4026;font-size:max(20px,1.3vw)}
+.tk ul{list-style:none;margin:0;padding:4px 16px 10px;display:grid;gap:6px;font-size:max(26px,1.8vw);font-weight:700;line-height:1.15}
+.tk ul li{display:grid;grid-template-columns:1.8ch minmax(0,1fr);column-gap:8px}
+.tk ul b{color:#B8570B}
+.tk .nota{margin:0 16px 10px;background:#FCEBBE;border-radius:10px;padding:6px 12px;font-weight:700;font-size:max(20px,1.3vw)}
+.tk .pie{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#FCEBBE;font-weight:700;font-size:max(20px,1.3vw)}
 .tk .pie .pg{border-radius:999px;padding:4px 16px;color:#fff}
 .tk.pend .pg{background:#C8102E}.tk.falta .pg{background:#C2620A}.tk.ok .pg{background:#1E7F45}
 .tk .pie .md{background:#0B2F86;color:#fff;border-radius:999px;padding:4px 16px}
 .tk .pie .tot{margin-left:auto}
 .tk.nuevo{animation:llega 1.2s ease 3}
 @keyframes llega{50%{box-shadow:0 0 0 12px var(--maiz)}}
-.tv-vacio{text-align:center;padding:14vh 24px;color:#D9C49B;font-size:max(30px,2vw)}
-.tv-vacio b{display:block;font-weight:700;color:var(--maiz);font-size:max(52px,3.6vw);margin-bottom:10px}
+.tv-vacio{text-align:center;padding:14vh 24px;color:#D9C49B;font-size:max(22px,1.6vw)}
+.tv-vacio b{display:block;font-weight:700;color:var(--maiz);font-size:max(40px,2.8vw);margin-bottom:10px}
 </style>
 <section class="tv-v" id="v-pantalla" hidden>
   <div class="cinta"></div>
