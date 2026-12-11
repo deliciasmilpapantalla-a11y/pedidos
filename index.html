@@ -165,6 +165,7 @@ button{cursor:pointer}
 .ord .acc{display:flex;flex-wrap:wrap;gap:6px}
 .ord .acc button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;font-weight:800;font-size:.9rem;min-height:40px}
 .ord .acc .listo{background:var(--verde);border-color:var(--verde);color:#fff}
+.ord .acc .prep{background:var(--maiz);border-color:var(--maiz);color:#1A120A}
 .ord .acc .anular{color:var(--rojo)}
 .ord.anulada{opacity:.75}
 .ord.anulada .its{text-decoration:line-through}
@@ -173,6 +174,7 @@ button{cursor:pointer}
 .tag.pend{background:var(--rojo);color:#fff}
 .tag.falta{background:var(--naranja);color:#fff}
 .tag.mod{background:var(--azul);color:#fff}
+.tag.prep{background:#1E7F45;color:#fff}
 .tag.gris{background:var(--line);color:var(--ink)}
 </style>
 
@@ -209,6 +211,10 @@ body.tv .toast button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .tk .pie .pg{border-radius:999px;padding:calc(4px*var(--k)) calc(12px*var(--k));color:#fff}
 .tk.pend .pg,.pie.pend .pg{background:#C8102E}.tk.falta .pg,.pie.falta .pg{background:#C2620A}.tk.ok .pg,.pie.ok .pg{background:#1E7F45}
 .tk .pie .md{background:#0B2F86;color:#fff;border-radius:999px;padding:calc(4px*var(--k)) calc(16px*var(--k))}
+.tk .aviso{background:#1E7F45;color:#fff;font-weight:700;text-align:center;letter-spacing:.02em;font-size:calc(max(22px,1.5vw)*var(--k));padding:calc(6px*var(--k)) calc(10px*var(--k))}
+.tk.prep{box-shadow:0 0 0 calc(5px*var(--k)) #3FCF7A}
+.tk.prep .aviso{animation:avisa 1s ease 4}
+@keyframes avisa{50%{background:#3FCF7A;color:#0D2A17}}
 .tk .meta{padding:0 calc(16px*var(--k)) calc(4px*var(--k));color:#5A4026;font-weight:700;font-size:calc(max(16px,1.05vw)*var(--k))}
 .tk .okb{margin-left:auto}
 .tk .pie{flex-wrap:nowrap}
@@ -225,7 +231,7 @@ body.tv .toast button:focus-visible{outline:4px solid #fff;outline-offset:3px}
   <div class="tv-cab">
     <div class="tv-tabs" role="tablist" aria-label="Qué pedidos mostrar">
       <button type="button" role="tab" id="tabFila" data-tv="fila" aria-selected="true">En fila</button>
-      <button type="button" role="tab" id="tabListos" data-tv="listos" aria-selected="false">Listos</button>
+      <button type="button" role="tab" id="tabListos" data-tv="listos" aria-selected="false">Entregados</button>
     </div>
     <span class="reloj" id="tvReloj"></span>
     <button type="button" id="fs">Pantalla completa</button>
@@ -393,7 +399,7 @@ $('enviar').addEventListener('click',()=>{
     const pagos=[...(Array.isArray(o.pagos)?o.pagos:[])];
     const dif=total-pagado(o);
     if(pago!=='pend'&&dif>0)pagos.push({m:pago,monto:dif,t:ahora});
-    escribir(updateDoc(ref(o.id),{items,total,cliente,num,nota,pagos,estado:'activa',mod:true,editada:ahora}));
+    escribir(updateDoc(ref(o.id),{items,total,cliente,num,nota,pagos,preparado:null,estado:'activa',mod:true,editada:ahora}));
     toast(identidad({num,cliente})+' actualizado en pantalla');
   }else{
     const pagos=pago!=='pend'?[{m:pago,monto:total,t:ahora}]:[];
@@ -416,12 +422,12 @@ function renderLista(){
   $('lista').innerHTML=ls.map(o=>{
     const pg=pagoDe(o),quien=o.por?' · '+esc(nombre(o.por)):'';
     let acc='';
-    if(o.estado==='activa')acc=`<button type="button" class="listo" data-acc="listo" data-id="${esc(o.id)}">Listo</button><button type="button" data-acc="editar" data-id="${esc(o.id)}">Modificar</button>`;
+    if(o.estado==='activa')acc=(o.preparado?`<button type="button" data-acc="noprep" data-id="${esc(o.id)}">Quitar aviso</button>`:`<button type="button" class="prep" data-acc="prep" data-id="${esc(o.id)}">Pedido listo</button>`)+`<button type="button" class="listo" data-acc="listo" data-id="${esc(o.id)}">Entregado</button><button type="button" data-acc="editar" data-id="${esc(o.id)}">Modificar</button>`;
     if(o.estado==='lista')acc=`<button type="button" data-acc="editar" data-id="${esc(o.id)}">Agregar / modificar</button><button type="button" data-acc="fila" data-id="${esc(o.id)}">Volver a la fila</button>`;
     if(o.estado!=='anulada'&&pg.k!=='ok')acc+=`<button type="button" data-acc="cobrar" data-id="${esc(o.id)}">Cobrar</button>`;
     if(o.estado!=='anulada'&&puedeAnular)acc+=`<button type="button" class="anular" data-acc="anular" data-id="${esc(o.id)}">Anular</button>`;
     if(!puedeEscribir)acc='';
-    return `<li class="ord${o.estado==='anulada'?' anulada':''}"><div class="cab">${encabezado(o,'num','cli')}${o.estado==='anulada'?'<span class="tag gris">Anulada</span>':`<span class="tag ${pg.k}">${esc(pg.t)}</span>`}${o.mod&&o.estado!=='anulada'?'<span class="tag mod">Modificado</span>':''}<span class="hora">${horaDe(o.creada)}${quien}</span></div><div class="its">${esc(itemsTxt(o))}${o.nota?' — '+esc(o.nota):''}</div>${o.estado==='anulada'&&o.motivo?`<div class="its" style="text-decoration:none">Motivo: ${esc(o.motivo)}</div>`:''}<div class="cab"><b>${col(o.total)}</b></div>${acc?`<div class="acc">${acc}</div>`:''}</li>`;
+    return `<li class="ord${o.estado==='anulada'?' anulada':''}"><div class="cab">${encabezado(o,'num','cli')}${o.estado==='anulada'?'<span class="tag gris">Anulada</span>':`<span class="tag ${pg.k}">${esc(pg.t)}</span>`}${o.preparado&&o.estado==='activa'?'<span class="tag prep">Pedido listo</span>':''}${o.mod&&o.estado!=='anulada'?'<span class="tag mod">Modificado</span>':''}<span class="hora">${horaDe(o.creada)}${quien}</span></div><div class="its">${esc(itemsTxt(o))}${o.nota?' — '+esc(o.nota):''}</div>${o.estado==='anulada'&&o.motivo?`<div class="its" style="text-decoration:none">Motivo: ${esc(o.motivo)}</div>`:''}<div class="cab"><b>${col(o.total)}</b></div>${acc?`<div class="acc">${acc}</div>`:''}</li>`;
   }).join('');
 }
 document.addEventListener('click',e=>{
@@ -434,6 +440,12 @@ document.addEventListener('click',e=>{
     $('cliente').value=o.cliente||'';$('numero').value=String(o.num??'');$('nota').value=o.nota||'';pago='pend';
     $('editTxt').textContent='Modificando: '+identidad(o);$('editBanner').hidden=false;
     refrescarPedido();window.scrollTo({top:0,behavior:'smooth'});return;
+  }
+  if(acc==='prep'||acc==='noprep'){
+    const antes=o.preparado||null,nuevo=acc==='prep'?Date.now():null;
+    escribir(updateDoc(ref(o.id),{preparado:nuevo}));
+    toast(acc==='prep'?identidad(o)+': aviso de listo en pantalla':'Aviso quitado',()=>escribir(updateDoc(ref(o.id),{preparado:antes})));
+    return;
   }
   if(acc==='listo'||acc==='fila'){
     const antes=o.estado,nuevo=acc==='listo'?'lista':'activa';
@@ -492,22 +504,22 @@ function renderTV(){
   if(!ajusteProg){ajusteProg=true;requestAnimationFrame(ajustarTV)}
   const fila=orders.filter(o=>o.estado==='activa').sort((a,b)=>a.creada-b.creada);
   const listos=orders.filter(o=>o.estado==='lista').sort((a,b)=>(b.cambio||b.creada)-(a.cambio||a.creada));
-  $('tabFila').textContent='En fila · '+fila.length;$('tabListos').textContent='Listos · '+listos.length;
+  $('tabFila').textContent='En fila · '+fila.length;$('tabListos').textContent='Entregados · '+listos.length;
   $('tabFila').setAttribute('aria-selected',tvVista==='fila');$('tabListos').setAttribute('aria-selected',tvVista==='listos');
   $('tvReloj').textContent=new Date().toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'});
   const now=Date.now();
   if(tvVista==='listos'){
     $('tablero').innerHTML=listos.length?listos.map(o=>{
       const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.cambio||+o.creada||now))/60000));
-      return `<article class="tk listo"><div class="h">${encabezado(o,'n','c')}</div><div class="meta">Listo ${min<1?'ahora':'hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie ${pg.k}"><span class="pg">${esc(pg.t)}</span></div></article>`;
-    }).join(''):`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Todavía no hay pedidos listos':'Conectando…'}</b>${cargado?'Aquí aparecen los pedidos marcados como listos hoy.':''}</div>`;
+      return `<article class="tk listo"><div class="h">${encabezado(o,'n','c')}</div><div class="meta">Entregado ${min<1?'ahora':'hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie ${pg.k}"><span class="pg">${esc(pg.t)}</span></div></article>`;
+    }).join(''):`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Todavía no hay pedidos entregados':'Conectando…'}</b>${cargado?'Aquí aparecen los pedidos entregados hoy.':''}</div>`;
     return;
   }
   const ls=fila;
   if(!ls.length){$('tablero').innerHTML=`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Sin pedidos en fila':'Conectando…'}</b>${cargado?'Los pedidos nuevos aparecen aquí al instante.':''}</div>`;return}
   $('tablero').innerHTML=ls.map(o=>{
     const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.creada||now))/60000)),nuevo=!primera&&!vistos.has(o.id+':'+(o.editada||0));
-    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}"><div class="h">${encabezado(o,'n','c')}</div><div class="meta">${min<1?'Ahora':'Hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<button type="button" class="okb" data-listo="${esc(o.id)}" aria-label="Marcar ${esc(identidad(o))} como listo" title="Listo">✓</button></div></article>`;
+    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}${o.preparado?' prep':''}">${o.preparado?'<div class="aviso">PEDIDO LISTO</div>':''}<div class="h">${encabezado(o,'n','c')}</div><div class="meta">${min<1?'Ahora':'Hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<button type="button" class="okb" data-listo="${esc(o.id)}" aria-label="Marcar ${esc(identidad(o))} como entregado" title="Entregado">✓</button></div></article>`;
   }).join('');
   ls.forEach(o=>vistos.add(o.id+':'+(o.editada||0)));primera=false;
 }
@@ -515,7 +527,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-listo]');if(!b)return;
   const o=orders.find(x=>x.id===b.dataset.listo);if(!o||o.estado!=='activa')return;
   escribir(updateDoc(ref(o.id),{estado:'lista',cambio:Date.now()}));
-  toast(identidad(o)+' listo',()=>escribir(updateDoc(ref(o.id),{estado:'activa'})));
+  toast(identidad(o)+' entregado',()=>escribir(updateDoc(ref(o.id),{estado:'activa'})));
 });
 $('fs').addEventListener('click',()=>{try{const r=document.documentElement.requestFullscreen?.();r&&r.catch(()=>{})}catch(e){}});
 
