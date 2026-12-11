@@ -193,24 +193,26 @@ body.tv .toast button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .tk.listo .h .t{color:#1E7F45}
 .tv-cab .reloj{margin-left:auto;font-weight:700;font-size:max(27px,2vw)}
 .tv-cab button{font-family:Arial,Helvetica,sans-serif;background:transparent;color:#D9C49B;border:2px solid #4A3620;border-radius:999px;padding:8px 16px;font-size:18px;font-weight:700;min-height:44px}
-.tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(max(280px,22vw)*var(--k)),1fr));gap:calc(16px*var(--k));padding:0 calc(20px*var(--k))}
+.tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(max(205px,16vw)*var(--k)),1fr));gap:calc(16px*var(--k));padding:0 calc(20px*var(--k))}
 .tk{background:#FFF7E2;color:#1A120A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;border:5px solid #FFF7E2;border-top:calc(16px*var(--k)) solid var(--maiz)}
 .tk.pend{border-top-color:#C8102E}.tk.falta{border-top-color:#E27A12}.tk.ok{border-top-color:#1E9E52}
 .tk .h{display:flex;align-items:baseline;gap:calc(10px*var(--k));padding:calc(10px*var(--k)) calc(16px*var(--k)) calc(6px*var(--k));flex-wrap:wrap}
-.tk .h .n{font-weight:700;font-size:calc(max(43px,2.9vw)*var(--k));line-height:1}
-.tk .h .c{font-weight:700;font-size:calc(max(23px,1.55vw)*var(--k))}
-.tk .h .c.solo{font-size:calc(max(34px,2.3vw)*var(--k));line-height:1.05}
-.tk .h .t{margin-left:auto;font-weight:700;color:#5A4026;font-size:calc(max(18px,1.2vw)*var(--k))}
-.tk ul{list-style:none;margin:0;padding:calc(4px*var(--k)) calc(16px*var(--k)) calc(10px*var(--k));display:grid;gap:calc(6px*var(--k));font-size:calc(max(23px,1.6vw)*var(--k));font-weight:700;line-height:1.15}
+.tk .h .n{font-weight:700;font-size:calc(max(36px,2.4vw)*var(--k));line-height:1}
+.tk .h .c{font-weight:700;font-size:calc(max(20px,1.35vw)*var(--k))}
+.tk .h .c.solo{font-size:calc(max(29px,2vw)*var(--k));line-height:1.05}
+.tk .h .t{margin-left:auto;font-weight:700;color:#5A4026;font-size:calc(max(16px,1.05vw)*var(--k))}
+.tk ul{list-style:none;margin:0;padding:calc(4px*var(--k)) calc(16px*var(--k)) calc(10px*var(--k));display:grid;gap:calc(6px*var(--k));font-size:calc(max(20px,1.4vw)*var(--k));font-weight:700;line-height:1.15}
 .tk ul li{display:grid;grid-template-columns:1.8ch minmax(0,1fr);column-gap:calc(8px*var(--k))}
 .tk ul b{color:#B8570B}
-.tk .nota{margin:0 calc(16px*var(--k)) calc(10px*var(--k));background:#FCEBBE;border-radius:10px;padding:calc(6px*var(--k)) calc(12px*var(--k));font-weight:700;font-size:calc(max(18px,1.2vw)*var(--k))}
-.tk .pie{margin-top:auto;display:flex;flex-wrap:wrap;gap:calc(8px*var(--k));align-items:center;padding:calc(10px*var(--k)) calc(16px*var(--k));background:#FCEBBE;font-weight:700;font-size:calc(max(18px,1.2vw)*var(--k))}
-.tk .pie .pg{border-radius:999px;padding:calc(4px*var(--k)) calc(16px*var(--k));color:#fff}
+.tk .nota{margin:0 calc(16px*var(--k)) calc(10px*var(--k));background:#FCEBBE;border-radius:10px;padding:calc(6px*var(--k)) calc(12px*var(--k));font-weight:700;font-size:calc(max(16px,1.05vw)*var(--k))}
+.tk .pie{margin-top:auto;display:flex;flex-wrap:wrap;gap:calc(8px*var(--k));align-items:center;padding:calc(10px*var(--k)) calc(16px*var(--k));background:#FCEBBE;font-weight:700;font-size:calc(max(16px,1.05vw)*var(--k))}
+.tk .pie .pg{border-radius:999px;padding:calc(4px*var(--k)) calc(12px*var(--k));color:#fff}
 .tk.pend .pg,.pie.pend .pg{background:#C8102E}.tk.falta .pg,.pie.falta .pg{background:#C2620A}.tk.ok .pg,.pie.ok .pg{background:#1E7F45}
 .tk .pie .md{background:#0B2F86;color:#fff;border-radius:999px;padding:calc(4px*var(--k)) calc(16px*var(--k))}
-.tk .pie .tot{margin-left:auto}
-.tk .okb{width:calc(38px*var(--k));height:calc(38px*var(--k));border-radius:50%;border:0;background:#1E7F45;color:#fff;font:700 calc(22px*var(--k))/1 Arial,Helvetica,sans-serif;display:grid;place-items:center;cursor:pointer;flex:none}
+.tk .meta{padding:0 calc(16px*var(--k)) calc(4px*var(--k));color:#5A4026;font-weight:700;font-size:calc(max(16px,1.05vw)*var(--k))}
+.tk .okb{margin-left:auto}
+.tk .pie{flex-wrap:nowrap}
+.tk .okb{width:calc(34px*var(--k));height:calc(34px*var(--k));border-radius:50%;border:0;background:#1E7F45;color:#fff;font:700 calc(20px*var(--k))/1 Arial,Helvetica,sans-serif;display:grid;place-items:center;cursor:pointer;flex:none}
 .tk .okb:hover{background:#166536}
 .tk .okb:focus-visible{outline:5px solid #0B2F86;outline-offset:3px}
 .tk.nuevo{animation:llega 1.2s ease 3}
@@ -497,7 +499,7 @@ function renderTV(){
   if(tvVista==='listos'){
     $('tablero').innerHTML=listos.length?listos.map(o=>{
       const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.cambio||+o.creada||now))/60000));
-      return `<article class="tk listo"><div class="h">${encabezado(o,'n','c')}<span class="t">Listo ${min<1?'ahora':'hace '+min+' min'}</span></div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie ${pg.k}"><span class="pg">${esc(pg.t)}</span><span class="tot">${col(o.total)}</span></div></article>`;
+      return `<article class="tk listo"><div class="h">${encabezado(o,'n','c')}</div><div class="meta">Listo ${min<1?'ahora':'hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie ${pg.k}"><span class="pg">${esc(pg.t)}</span></div></article>`;
     }).join(''):`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Todavía no hay pedidos listos':'Conectando…'}</b>${cargado?'Aquí aparecen los pedidos marcados como listos hoy.':''}</div>`;
     return;
   }
@@ -505,7 +507,7 @@ function renderTV(){
   if(!ls.length){$('tablero').innerHTML=`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Sin pedidos en fila':'Conectando…'}</b>${cargado?'Los pedidos nuevos aparecen aquí al instante.':''}</div>`;return}
   $('tablero').innerHTML=ls.map(o=>{
     const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.creada||now))/60000)),nuevo=!primera&&!vistos.has(o.id+':'+(o.editada||0));
-    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}"><div class="h">${encabezado(o,'n','c')}<span class="t">${min<1?'ahora':'hace '+min+' min'}</span></div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<span class="tot">${col(o.total)}</span><button type="button" class="okb" data-listo="${esc(o.id)}" aria-label="Marcar ${esc(identidad(o))} como listo" title="Listo">✓</button></div></article>`;
+    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}"><div class="h">${encabezado(o,'n','c')}</div><div class="meta">${min<1?'Ahora':'Hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<button type="button" class="okb" data-listo="${esc(o.id)}" aria-label="Marcar ${esc(identidad(o))} como listo" title="Listo">✓</button></div></article>`;
   }).join('');
   ls.forEach(o=>vistos.add(o.id+':'+(o.editada||0)));primera=false;
 }
