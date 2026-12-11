@@ -48,7 +48,7 @@ button{cursor:pointer}
       <a href="#cierre">Cierre del día</a>
       <button type="button" id="salir" class="salir" hidden>Salir</button>
     </nav>
-    <div class="estado" id="estado">Conectando con la base de pedidos…</div>
+    <div class="estado" id="estado"></div>
   </div>
 </header>
 
@@ -533,7 +533,7 @@ $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const b=$('loginBtn'),err=$('loginErr');err.hidden=true;b.disabled=true;b.textContent='Entrando…';
   try{await signInWithEmailAndPassword(auth,low($('correo').value),$('clave').value)}
-  catch(x){err.hidden=false;err.textContent=x&&(x.code==='auth/invalid-credential'||x.code==='auth/wrong-password'||x.code==='auth/user-not-found'||x.code==='auth/invalid-email')?'Correo o contraseña incorrectos.':x&&x.code==='auth/too-many-requests'?'Demasiados intentos. Espere unos minutos.':x&&x.code==='auth/network-request-failed'?'No hay internet para iniciar sesión.':'No se pudo entrar. Intente de nuevo.'}
+  catch(x){err.hidden=false;err.textContent=x&&(x.code==='auth/invalid-credential'||x.code==='auth/wrong-password'||x.code==='auth/user-not-found'||x.code==='auth/invalid-email')?'Correo o contraseña incorrectos.':x&&x.code==='auth/too-many-requests'?'Demasiados intentos. Espere unos minutos.':x&&x.code==='auth/network-request-failed'?'No hay internet para iniciar sesión.':x&&x.code==='auth/operation-not-allowed'?'En Firebase falta activar el inicio con correo y contraseña.':x&&(x.code==='auth/unauthorized-domain'||x.code==='auth/requests-from-referer-are-blocked')?'Falta autorizar esta dirección en Firebase (Dominios autorizados).':x&&x.code==='auth/configuration-not-found'?'En Firebase falta tocar "Comenzar" en Authentication.':x&&x.code==='auth/user-disabled'?'Esta cuenta está desactivada.':'No se pudo entrar ('+((x&&x.code)||'error')+').'}
   finally{b.disabled=false;b.textContent='Entrar'}
 });
 $('salir').addEventListener('click',()=>{signOut(auth)});
