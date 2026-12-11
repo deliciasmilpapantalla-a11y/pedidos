@@ -175,7 +175,7 @@ button{cursor:pointer}
 <style>
 body.tv{background:var(--comal)}
 body.tv .top,body.tv .barra,body.tv .toast{display:none!important}
-.tv-v{min-height:100vh;background:var(--comal);color:#FFF3D6;padding:0 0 22px;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.25}
+.tv-v{--k:1;min-height:100vh;background:var(--comal);color:#FFF3D6;padding:0 0 22px;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.25}
 .tv-cab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px 20px}
 .tv-cab h1{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:max(27px,2.2vw);color:var(--maiz)}
 .tv-tabs{display:flex;gap:10px;flex-wrap:wrap}
@@ -186,21 +186,21 @@ body.tv .top,body.tv .barra,body.tv .toast{display:none!important}
 .tk.listo .h .t{color:#1E7F45}
 .tv-cab .reloj{margin-left:auto;font-weight:700;font-size:max(27px,2vw)}
 .tv-cab button{font-family:Arial,Helvetica,sans-serif;background:transparent;color:#D9C49B;border:2px solid #4A3620;border-radius:999px;padding:8px 16px;font-size:18px;font-weight:700;min-height:44px}
-.tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(280px,22vw),1fr));gap:16px;padding:0 20px}
-.tk{background:#FFF7E2;color:#1A120A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;border:5px solid #FFF7E2;border-top:16px solid var(--maiz)}
+.tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(max(280px,22vw)*var(--k)),1fr));gap:calc(16px*var(--k));padding:0 calc(20px*var(--k))}
+.tk{background:#FFF7E2;color:#1A120A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;border:5px solid #FFF7E2;border-top:calc(16px*var(--k)) solid var(--maiz)}
 .tk.pend{border-top-color:#C8102E}.tk.falta{border-top-color:#E27A12}.tk.ok{border-top-color:#1E9E52}
-.tk .h{display:flex;align-items:baseline;gap:10px;padding:10px 16px 6px;flex-wrap:wrap}
-.tk .h .n{font-weight:700;font-size:max(43px,2.9vw);line-height:1}
-.tk .h .c{font-weight:700;font-size:max(23px,1.55vw)}
-.tk .h .t{margin-left:auto;font-weight:700;color:#5A4026;font-size:max(18px,1.2vw)}
-.tk ul{list-style:none;margin:0;padding:4px 16px 10px;display:grid;gap:6px;font-size:max(23px,1.6vw);font-weight:700;line-height:1.15}
-.tk ul li{display:grid;grid-template-columns:1.8ch minmax(0,1fr);column-gap:8px}
+.tk .h{display:flex;align-items:baseline;gap:calc(10px*var(--k));padding:calc(10px*var(--k)) calc(16px*var(--k)) calc(6px*var(--k));flex-wrap:wrap}
+.tk .h .n{font-weight:700;font-size:calc(max(43px,2.9vw)*var(--k));line-height:1}
+.tk .h .c{font-weight:700;font-size:calc(max(23px,1.55vw)*var(--k))}
+.tk .h .t{margin-left:auto;font-weight:700;color:#5A4026;font-size:calc(max(18px,1.2vw)*var(--k))}
+.tk ul{list-style:none;margin:0;padding:calc(4px*var(--k)) calc(16px*var(--k)) calc(10px*var(--k));display:grid;gap:calc(6px*var(--k));font-size:calc(max(23px,1.6vw)*var(--k));font-weight:700;line-height:1.15}
+.tk ul li{display:grid;grid-template-columns:1.8ch minmax(0,1fr);column-gap:calc(8px*var(--k))}
 .tk ul b{color:#B8570B}
-.tk .nota{margin:0 16px 10px;background:#FCEBBE;border-radius:10px;padding:6px 12px;font-weight:700;font-size:max(18px,1.2vw)}
-.tk .pie{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#FCEBBE;font-weight:700;font-size:max(18px,1.2vw)}
-.tk .pie .pg{border-radius:999px;padding:4px 16px;color:#fff}
+.tk .nota{margin:0 calc(16px*var(--k)) calc(10px*var(--k));background:#FCEBBE;border-radius:10px;padding:calc(6px*var(--k)) calc(12px*var(--k));font-weight:700;font-size:calc(max(18px,1.2vw)*var(--k))}
+.tk .pie{margin-top:auto;display:flex;flex-wrap:wrap;gap:calc(8px*var(--k));align-items:center;padding:calc(10px*var(--k)) calc(16px*var(--k));background:#FCEBBE;font-weight:700;font-size:calc(max(18px,1.2vw)*var(--k))}
+.tk .pie .pg{border-radius:999px;padding:calc(4px*var(--k)) calc(16px*var(--k));color:#fff}
 .tk.pend .pg,.pie.pend .pg{background:#C8102E}.tk.falta .pg,.pie.falta .pg{background:#C2620A}.tk.ok .pg,.pie.ok .pg{background:#1E7F45}
-.tk .pie .md{background:#0B2F86;color:#fff;border-radius:999px;padding:4px 16px}
+.tk .pie .md{background:#0B2F86;color:#fff;border-radius:999px;padding:calc(4px*var(--k)) calc(16px*var(--k))}
 .tk .pie .tot{margin-left:auto}
 .tk.nuevo{animation:llega 1.2s ease 3}
 @keyframes llega{50%{box-shadow:0 0 0 12px var(--maiz)}}
@@ -465,7 +465,18 @@ $('toastBtn').addEventListener('click',()=>{const f=tFn;tFn=null;$('toast').hidd
 /* ---------- pantalla TV ---------- */
 let tvVista='fila';
 document.querySelector('.tv-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tv]');if(!b)return;tvVista=b.dataset.tv;renderTV()});
+/* Achica las tarjetas cuando no caben en la pantalla (hasta 60 % del tamaño normal). */
+let ajusteProg=false;
+function ajustarTV(){
+  ajusteProg=false;
+  const v=$('v-pantalla');if(v.hidden)return;
+  const cabe=()=>$('tablero').getBoundingClientRect().bottom+window.scrollY<=window.innerHeight-6;
+  let k=1;v.style.setProperty('--k',k);
+  while(!cabe()&&k>0.6){k=Math.round((k-0.05)*100)/100;v.style.setProperty('--k',k)}
+}
+addEventListener('resize',()=>{if(!ajusteProg){ajusteProg=true;requestAnimationFrame(ajustarTV)}});
 function renderTV(){
+  if(!ajusteProg){ajusteProg=true;requestAnimationFrame(ajustarTV)}
   const fila=orders.filter(o=>o.estado==='activa').sort((a,b)=>a.creada-b.creada);
   const listos=orders.filter(o=>o.estado==='lista').sort((a,b)=>(b.cambio||b.creada)-(a.cambio||a.creada));
   $('tabFila').textContent='En fila · '+fila.length;$('tabListos').textContent='Listos · '+listos.length;
