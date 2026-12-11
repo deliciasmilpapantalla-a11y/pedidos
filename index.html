@@ -542,13 +542,8 @@ function renderTV(){
     return `<article class="tk ${pg.k}${nuevo?' nuevo':''}${o.preparado?' prep':''}">${o.preparado?'<div class="aviso">PEDIDO LISTO</div>':''}<div class="h">${encabezado(o,'n','c')}</div><div class="meta">${min<1?'Ahora':'Hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<button type="button" class="okb" data-listo="${esc(o.id)}" aria-label="Marcar ${esc(identidad(o))} como entregado" title="Entregado">✓</button></div></article>`;
   };
   const prep=ls.filter(o=>o.preparado).sort((a,b)=>(+a.preparado)-(+b.preparado)),pend=ls.filter(o=>!o.preparado);
-  if(prep.length){
-    $('tablero').className='tablero split';
-    $('tablero').innerHTML=`<section class="col-listos" aria-label="Listos para recoger"><h2>Para recoger · ${prep.length}</h2>${prep.map(tarjeta).join('')}</section><section class="col-pend" aria-label="En preparación">${pend.length?pend.map(tarjeta).join(''):'<p class="pend-vacio">No hay más pedidos en preparación.</p>'}</section>`;
-  }else{
-    $('tablero').className='tablero';
-    $('tablero').innerHTML=pend.map(tarjeta).join('');
-  }
+  $('tablero').className='tablero';
+  $('tablero').innerHTML=prep.concat(pend).map(tarjeta).join('');
   ls.forEach(o=>vistos.add(o.id+':'+(o.editada||0)));primera=false;
 }
 document.addEventListener('click',e=>{
