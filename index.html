@@ -78,6 +78,11 @@ button{cursor:pointer}
 .campo input{font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:11px 13px;min-height:48px}
 .campo input:focus{border-color:var(--dorado);outline:none}
 .fila2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.numbox{display:flex;gap:6px;align-items:stretch}
+.numbox input{flex:1;min-width:0;width:100%}
+.numbox button{flex:none;width:48px;border:0;border-radius:12px;background:var(--comal);color:var(--maiz);font-size:1.2rem;line-height:1}
+:root[data-theme=dark] .numbox button{background:var(--maiz);color:var(--comal)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .numbox button{background:var(--maiz);color:var(--comal)}}
 .edit-banner{background:var(--azul);color:#fff;border-radius:14px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-weight:800}
 .edit-banner button{background:#fff;color:#0B2F86;border:0;border-radius:999px;padding:8px 14px;font-weight:800;min-height:40px}
 .grupo{margin-top:18px}
@@ -123,7 +128,7 @@ button{cursor:pointer}
       <div id="avisoRO" class="aviso-ro" hidden>Esta cuenta solo puede ver los pedidos. Para ingresarlos, pida acceso como colaborador.</div>
       <div class="fila2" style="margin-top:12px">
         <label class="campo">Nombre<input id="cliente" autocomplete="off" placeholder="Opcional"></label>
-        <label class="campo">Número<input id="numero" autocomplete="off" inputmode="numeric" maxlength="8" placeholder="Opcional"></label>
+        <div class="campo"><label for="numero">Número</label><div class="numbox"><input id="numero" autocomplete="off" inputmode="numeric" maxlength="8" placeholder="Opcional"><button type="button" id="numDown" aria-label="Bajar número">▼</button><button type="button" id="numUp" aria-label="Subir número">▲</button></div></div>
         <label class="campo" style="grid-column:1/-1">Nota<input id="nota" autocomplete="off" placeholder="Sin cebolla, para llevar…"></label>
       </div>
       <h2 id="t-menu" style="font-size:1.6rem;margin-top:16px">Menú</h2>
@@ -344,6 +349,8 @@ const ref=id=>doc(fs,'ordenes',id);
 let me=null,puedeAnular=false,puedeEscribir=false;
 let orders=[],cargado=false,dia=fechaLocal(new Date()),unsub=null,timer=null;
 let cart={},editando=null,pago='Pagado',filtro='activa';
+let sigNum='';try{sigNum=localStorage.getItem('pedidos.sigNum')||''}catch(e){}
+function guardarSig(v){sigNum=String(v||'');try{localStorage.setItem('pedidos.sigNum',sigNum)}catch(e){}}
 let vistos=new Set(),primera=true;
 let cierreDia=dia,cierreOrders=null,unsubC=null;
 
@@ -378,8 +385,12 @@ document.addEventListener('click',e=>{
   else if(s){const k=s.dataset.sub;cart[k]=Math.max(0,(cart[k]||0)-1);if(!cart[k])delete cart[k];refrescarPedido()}
   else if(p){pago=p.dataset.pago;renderCart()}
 });
-function limpiar(){cart={};editando=null;pago='Pagado';$('cliente').value='';$('numero').value='';$('nota').value='';$('editBanner').hidden=true;refrescarPedido()}
+function limpiar(){cart={};editando=null;pago='Pagado';$('cliente').value='';$('numero').value=sigNum;$('nota').value='';$('editBanner').hidden=true;refrescarPedido()}
 $('cancelEdit').addEventListener('click',limpiar);
+function moverNum(d){const el=$('numero'),n=parseInt(el.value,10);let v=isNaN(n)?(d>0?1:''):n+d;if(v!==''&&v<1)v='';el.value=v===''?'':String(v);if(!editando)guardarSig(el.value)}
+$('numUp').addEventListener('click',()=>moverNum(1));
+$('numDown').addEventListener('click',()=>moverNum(-1));
+$('numero').addEventListener('input',()=>{if(!editando)guardarSig($('numero').value.trim())});
 
 function errEscritura(e){
   if(e&&e.code==='permission-denied'){toast('Esta cuenta no tiene permiso para ese cambio')}
@@ -404,6 +415,7 @@ $('enviar').addEventListener('click',()=>{
   }else{
     const pagos=pago!=='pend'?[{m:pago,monto:total,t:ahora}]:[];
     escribir(addDoc(ordenesCol,{num,cliente,nota,items,total,pagos,estado:'activa',mod:false,creada:ahora,dia,por:me}));
+    if(/^\d+$/.test(num))guardarSig(String(parseInt(num,10)+1));
     toast(identidad({num,cliente})+' enviado a la pantalla');
   }
   limpiar();
