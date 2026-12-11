@@ -178,7 +178,10 @@ button{cursor:pointer}
 
 <style>
 body.tv{background:var(--comal)}
-body.tv .top,body.tv .barra,body.tv .toast{display:none!important}
+body.tv .top,body.tv .barra{display:none!important}
+body.tv .toast{bottom:24px;font-size:22px;font-family:Arial,Helvetica,sans-serif;padding:12px 12px 12px 24px}
+body.tv .toast button{font-size:22px;min-height:52px;padding:10px 20px}
+body.tv .toast button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .tv-v{--k:1;min-height:100vh;background:var(--comal);color:#FFF3D6;padding:0 0 22px;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.25}
 .tv-cab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px 20px}
 .tv-cab h1{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:max(27px,2.2vw);color:var(--maiz)}
@@ -207,6 +210,9 @@ body.tv .top,body.tv .barra,body.tv .toast{display:none!important}
 .tk.pend .pg,.pie.pend .pg{background:#C8102E}.tk.falta .pg,.pie.falta .pg{background:#C2620A}.tk.ok .pg,.pie.ok .pg{background:#1E7F45}
 .tk .pie .md{background:#0B2F86;color:#fff;border-radius:999px;padding:calc(4px*var(--k)) calc(16px*var(--k))}
 .tk .pie .tot{margin-left:auto}
+.tk .okb{width:calc(56px*var(--k));height:calc(56px*var(--k));border-radius:50%;border:0;background:#1E7F45;color:#fff;font:700 calc(32px*var(--k))/1 Arial,Helvetica,sans-serif;display:grid;place-items:center;cursor:pointer;flex:none}
+.tk .okb:hover{background:#166536}
+.tk .okb:focus-visible{outline:5px solid #0B2F86;outline-offset:3px}
 .tk.nuevo{animation:llega 1.2s ease 3}
 @keyframes llega{50%{box-shadow:0 0 0 12px var(--maiz)}}
 .tv-vacio{text-align:center;padding:14vh 24px;color:#D9C49B;font-size:max(22px,1.6vw)}
@@ -499,10 +505,16 @@ function renderTV(){
   if(!ls.length){$('tablero').innerHTML=`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Sin pedidos en fila':'Conectando…'}</b>${cargado?'Los pedidos nuevos aparecen aquí al instante.':''}</div>`;return}
   $('tablero').innerHTML=ls.map(o=>{
     const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.creada||now))/60000)),nuevo=!primera&&!vistos.has(o.id+':'+(o.editada||0));
-    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}"><div class="h">${encabezado(o,'n','c')}<span class="t">${min<1?'ahora':'hace '+min+' min'}</span></div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<span class="tot">${col(o.total)}</span></div></article>`;
+    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}"><div class="h">${encabezado(o,'n','c')}<span class="t">${min<1?'ahora':'hace '+min+' min'}</span></div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<span class="tot">${col(o.total)}</span><button type="button" class="okb" data-listo="${esc(o.id)}" aria-label="Marcar ${esc(identidad(o))} como listo" title="Listo">✓</button></div></article>`;
   }).join('');
   ls.forEach(o=>vistos.add(o.id+':'+(o.editada||0)));primera=false;
 }
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-listo]');if(!b)return;
+  const o=orders.find(x=>x.id===b.dataset.listo);if(!o||o.estado!=='activa')return;
+  escribir(updateDoc(ref(o.id),{estado:'lista',cambio:Date.now()}));
+  toast(identidad(o)+' listo',()=>escribir(updateDoc(ref(o.id),{estado:'activa'})));
+});
 $('fs').addEventListener('click',()=>{try{const r=document.documentElement.requestFullscreen?.();r&&r.catch(()=>{})}catch(e){}});
 
 /* ---------- cierre ---------- */
