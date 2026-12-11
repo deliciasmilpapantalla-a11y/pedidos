@@ -343,7 +343,7 @@ const ref=id=>doc(fs,'ordenes',id);
 
 let me=null,puedeAnular=false,puedeEscribir=false;
 let orders=[],cargado=false,dia=fechaLocal(new Date()),unsub=null,timer=null;
-let cart={},editando=null,pago='pend',filtro='activa';
+let cart={},editando=null,pago='Pagado',filtro='activa';
 let vistos=new Set(),primera=true;
 let cierreDia=dia,cierreOrders=null,unsubC=null;
 
@@ -367,7 +367,7 @@ function renderCart(){
   const o=editando&&orders.find(x=>x.id===editando);
   const yp=$('yaPago');
   if(o&&pagado(o)>0){yp.hidden=false;const d=t-pagado(o);yp.textContent='Ya pagó '+col(pagado(o))+(d>0?' · falta '+col(d):d<0?' · hay que devolver '+col(-d):' · completo')}else yp.hidden=true;
-  const ops=[['pend','Falta pagar'],['Pagado','Pagado']];
+  const ops=[['Pagado','Pagado'],['pend','Falta pagar']];
   $('pagoChips').innerHTML=ops.map(([k,l])=>`<button type="button" class="chip" data-pago="${k}" aria-pressed="${pago===k}">${esc(l)}</button>`).join('');
   $('tituloPanel').textContent=editando&&o?'Modificando: '+identidad(o):'Pedido nuevo';
 }
@@ -378,7 +378,7 @@ document.addEventListener('click',e=>{
   else if(s){const k=s.dataset.sub;cart[k]=Math.max(0,(cart[k]||0)-1);if(!cart[k])delete cart[k];refrescarPedido()}
   else if(p){pago=p.dataset.pago;renderCart()}
 });
-function limpiar(){cart={};editando=null;pago='pend';$('cliente').value='';$('numero').value='';$('nota').value='';$('editBanner').hidden=true;refrescarPedido()}
+function limpiar(){cart={};editando=null;pago='Pagado';$('cliente').value='';$('numero').value='';$('nota').value='';$('editBanner').hidden=true;refrescarPedido()}
 $('cancelEdit').addEventListener('click',limpiar);
 
 function errEscritura(e){
@@ -437,7 +437,7 @@ document.addEventListener('click',e=>{
   const acc=b.dataset.acc;
   if(acc==='editar'){
     editando=o.id;cart={};(o.items||[]).forEach(i=>{if(MENU.some(m=>m.id===i.id))cart[i.id]=(cart[i.id]||0)+(+i.q||0)});
-    $('cliente').value=o.cliente||'';$('numero').value=String(o.num??'');$('nota').value=o.nota||'';pago='pend';
+    $('cliente').value=o.cliente||'';$('numero').value=String(o.num??'');$('nota').value=o.nota||'';pago=pagoDe(o).k==='ok'?'Pagado':'pend';
     $('editTxt').textContent='Modificando: '+identidad(o);$('editBanner').hidden=false;
     refrescarPedido();window.scrollTo({top:0,behavior:'smooth'});return;
   }
