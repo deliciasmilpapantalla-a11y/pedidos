@@ -87,7 +87,10 @@ button{cursor:pointer}
 .prod:active{transform:scale(.97)}
 .prod .pr{font-weight:700;color:var(--soft);font-size:.92rem}
 .prod.on{border-color:var(--dorado);background:light-dark(#FFF0C2,#3A2A12)}
-.prod .q{position:absolute;top:-9px;right:-7px;background:var(--rojo);color:#fff;border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;font-size:.95rem;padding:0 8px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.prod.on:active{transform:none}
+.prod .stp{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;margin-top:8px}
+.prod .stp button{width:44px;height:44px;border-radius:50%;border:0;background:var(--comal);color:var(--maiz);font-size:1.5rem;font-weight:900;line-height:1;display:grid;place-items:center}
+.prod .stp b{font-size:1.4rem;min-width:2ch;text-align:center}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:14px}
 .panel h2{font-size:1.5rem}
 .lineas{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -335,7 +338,7 @@ function estado(t,err){const e=$('estado');e.textContent=t;e.classList.toggle('e
 /* ---------- menú ---------- */
 function renderMenu(){
   const grupos=[...new Set(MENU.map(m=>m.g))];
-  $('menu').innerHTML=grupos.map(g=>`<div class="grupo"><h3>${esc(g)}</h3><div class="prods">${MENU.filter(m=>m.g===g).map(m=>{const q=cart[m.id]||0;return `<button type="button" class="prod${q?' on':''}" data-add="${m.id}" aria-label="Agregar ${esc(m.n)}">${q?`<span class="q">${q}</span>`:''}${esc(m.n)}<span class="pr">${col(m.p)}</span></button>`}).join('')}</div></div>`).join('');
+  $('menu').innerHTML=grupos.map(g=>`<div class="grupo"><h3>${esc(g)}</h3><div class="prods">${MENU.filter(m=>m.g===g).map(m=>{const q=cart[m.id]||0;return q?`<div class="prod on">${esc(m.n)}<span class="pr">${col(m.p)}</span><div class="stp"><button type="button" data-sub="${m.id}" aria-label="Quitar ${esc(m.n)}">−</button><b aria-live="polite">${q}</b><button type="button" data-add="${m.id}" aria-label="Agregar ${esc(m.n)}">+</button></div></div>`:`<button type="button" class="prod" data-add="${m.id}" aria-label="Agregar ${esc(m.n)}">${esc(m.n)}<span class="pr">${col(m.p)}</span></button>`}).join('')}</div></div>`).join('');
 }
 function totalCart(){return MENU.reduce((a,m)=>a+(cart[m.id]||0)*m.p,0)}
 function cantCart(){return Object.values(cart).reduce((a,b)=>a+b,0)}
