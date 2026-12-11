@@ -201,6 +201,13 @@ body.tv .toast button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .tv-cab .reloj{margin-left:auto;font-weight:700;font-size:max(27px,2vw)}
 .tv-cab button{font-family:Arial,Helvetica,sans-serif;background:transparent;color:#D9C49B;border:2px solid #4A3620;border-radius:999px;padding:8px 16px;font-size:18px;font-weight:700;min-height:44px}
 .tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(max(205px,16vw)*var(--k)),1fr));gap:calc(16px*var(--k));padding:0 calc(20px*var(--k))}
+.tablero.split{display:flex;align-items:flex-start;gap:calc(16px*var(--k))}
+.col-listos{flex:0 0 calc(max(215px,17vw)*var(--k));display:grid;gap:calc(12px*var(--k));background:#16351F;border:2px solid #2E7D4A;border-radius:calc(20px*var(--k));padding:calc(10px*var(--k))}
+.col-listos h2{font:700 calc(max(18px,1.2vw)*var(--k))/1.2 Arial,Helvetica,sans-serif;color:#7FE0A2;margin:0 0 calc(2px*var(--k))}
+.col-pend{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(max(205px,16vw)*var(--k)),1fr));gap:calc(16px*var(--k));align-content:start}
+.col-listos .tk .meta,.col-listos .tk ul,.col-listos .tk .nota,.col-listos .tk .md{display:none}
+.col-listos .tk .h{padding-bottom:calc(8px*var(--k))}
+.pend-vacio{color:#D9C49B;font-size:calc(max(20px,1.4vw)*var(--k));margin:calc(10px*var(--k)) 0}
 .tk{background:#FFF7E2;color:#1A120A;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;border:5px solid #FFF7E2;border-top:calc(16px*var(--k)) solid var(--maiz)}
 .tk.pend{border-top-color:#C8102E}.tk.falta{border-top-color:#E27A12}.tk.ok{border-top-color:#1E9E52}
 .tk .h{display:flex;align-items:baseline;gap:calc(10px*var(--k));padding:calc(10px*var(--k)) calc(16px*var(--k)) calc(6px*var(--k));flex-wrap:wrap}
@@ -521,6 +528,7 @@ function renderTV(){
   $('tvReloj').textContent=new Date().toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'});
   const now=Date.now();
   if(tvVista==='listos'){
+    $('tablero').className='tablero';
     $('tablero').innerHTML=listos.length?listos.map(o=>{
       const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.cambio||+o.creada||now))/60000));
       return `<article class="tk listo"><div class="h">${encabezado(o,'n','c')}</div><div class="meta">Entregado ${min<1?'ahora':'hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie ${pg.k}"><span class="pg">${esc(pg.t)}</span></div></article>`;
@@ -528,11 +536,19 @@ function renderTV(){
     return;
   }
   const ls=fila;
-  if(!ls.length){$('tablero').innerHTML=`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Sin pedidos en fila':'Conectando…'}</b>${cargado?'Los pedidos nuevos aparecen aquí al instante.':''}</div>`;return}
-  $('tablero').innerHTML=ls.map(o=>{
+  if(!ls.length){$('tablero').className='tablero';$('tablero').innerHTML=`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Sin pedidos en fila':'Conectando…'}</b>${cargado?'Los pedidos nuevos aparecen aquí al instante.':''}</div>`;return}
+  const tarjeta=o=>{
     const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.creada||now))/60000)),nuevo=!primera&&!vistos.has(o.id+':'+(o.editada||0));
     return `<article class="tk ${pg.k}${nuevo?' nuevo':''}${o.preparado?' prep':''}">${o.preparado?'<div class="aviso">PEDIDO LISTO</div>':''}<div class="h">${encabezado(o,'n','c')}</div><div class="meta">${min<1?'Ahora':'Hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span>${o.mod?'<span class="md">Modificado</span>':''}<button type="button" class="okb" data-listo="${esc(o.id)}" aria-label="Marcar ${esc(identidad(o))} como entregado" title="Entregado">✓</button></div></article>`;
-  }).join('');
+  };
+  const prep=ls.filter(o=>o.preparado).sort((a,b)=>(+a.preparado)-(+b.preparado)),pend=ls.filter(o=>!o.preparado);
+  if(prep.length){
+    $('tablero').className='tablero split';
+    $('tablero').innerHTML=`<section class="col-listos" aria-label="Listos para recoger"><h2>Para recoger · ${prep.length}</h2>${prep.map(tarjeta).join('')}</section><section class="col-pend" aria-label="En preparación">${pend.length?pend.map(tarjeta).join(''):'<p class="pend-vacio">No hay más pedidos en preparación.</p>'}</section>`;
+  }else{
+    $('tablero').className='tablero';
+    $('tablero').innerHTML=pend.map(tarjeta).join('');
+  }
   ls.forEach(o=>vistos.add(o.id+':'+(o.editada||0)));primera=false;
 }
 document.addEventListener('click',e=>{
