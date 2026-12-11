@@ -231,7 +231,7 @@ body.tv .top,body.tv .barra,body.tv .toast{display:none!important}
 .cifra.grande b{color:var(--maiz)}.cifra.grande span{color:#D9C49B}
 .cifra.alerta b{color:var(--rojo)}
 .dos{display:grid;gap:18px;margin-top:18px}
-@media(min-width:900px){.dos{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
 .barras{display:grid;gap:8px}
 .br{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;font-weight:700;font-size:.95rem}
 .br .t{height:22px;background:var(--alt);border-radius:6px;overflow:hidden}
@@ -247,7 +247,6 @@ body.tv .top,body.tv .barra,body.tv .toast{display:none!important}
   </div>
   <div class="cifras" id="cifras"></div>
   <div class="dos">
-    <section class="panel"><h2>Cobrado por método</h2><div class="barras" id="porMetodo"></div></section>
     <section class="panel"><h2>Lo más vendido</h2><div class="barras" id="porProducto"></div></section>
   </div>
   <section class="panel" style="margin-top:18px"><h2>Órdenes anuladas</h2><ul class="anul" id="anuladas"></ul></section>
@@ -299,7 +298,6 @@ const MENU=[
   {id:'pt',n:'Paquete de tortillas',p:1300,g:'Extras y para llevar'},
   {id:'ut',n:'Unidad tortilla',p:150,g:'Extras y para llevar'}
 ];
-const METODOS=['Efectivo','SINPE','Tarjeta'];
 const MOTIVOS=['El cliente cambió el pedido','Error al ingresarlo','El cliente no llegó','Otro'];
 const $=s=>document.getElementById(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -307,7 +305,7 @@ const col=n=>'₡'+Math.round(+n||0).toLocaleString('en-US');
 const fechaLocal=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const horaDe=ms=>new Date(ms).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'});
 const pagado=o=>(Array.isArray(o.pagos)?o.pagos:[]).reduce((a,p)=>a+(+p.monto||0),0);
-function pagoDe(o){const p=pagado(o),t=+o.total||0;if(t>0&&p>=t)return{k:'ok',t:'Pagado'};if(p>0)return{k:'falta',t:'Falta '+col(t-p)};return{k:'pend',t:'Falta pagar'}}
+function pagoDe(o){const p=pagado(o),t=+o.total||0;if(t>0&&p>=t)return{k:'ok',t:'Pagado'};return{k:'pend',t:'Falta pagar'}}
 const itemsTxt=o=>(Array.isArray(o.items)?o.items:[]).map(i=>(+i.q||0)+'× '+i.n).join(', ');
 const nombre=c=>{const s=String(c||'').split('@')[0];return s?s.charAt(0).toUpperCase()+s.slice(1):''};
 const low=s=>String(s||'').trim().toLowerCase();
@@ -346,7 +344,7 @@ function renderCart(){
   const o=editando&&orders.find(x=>x.id===editando);
   const yp=$('yaPago');
   if(o&&pagado(o)>0){yp.hidden=false;const d=t-pagado(o);yp.textContent='Ya pagó '+col(pagado(o))+(d>0?' · falta '+col(d):d<0?' · hay que devolver '+col(-d):' · completo')}else yp.hidden=true;
-  const ops=[['pend',editando?'Cobrar después':'Pendiente'],...METODOS.map(m=>[m,m])];
+  const ops=[['pend','Falta pagar'],['Pagado','Pagado']];
   $('pagoChips').innerHTML=ops.map(([k,l])=>`<button type="button" class="chip" data-pago="${k}" aria-pressed="${pago===k}">${esc(l)}</button>`).join('');
   $('tituloPanel').textContent=editando&&o?'Pedido #'+o.num:'Pedido nuevo';
 }
@@ -436,10 +434,10 @@ document.addEventListener('click',e=>{
 const dlg=$('dlg'),dform=$('dlgForm');
 function abrirCobro(o){
   const falta=(+o.total||0)-pagado(o);
-  dform.innerHTML=`<h2>Cobrar pedido #${esc(o.num)}</h2><p>${esc(o.cliente||'Sin nombre')} · falta ${col(falta)}</p><div class="chips">${METODOS.map(m=>`<button class="chip" value="${m}">${m}</button>`).join('')}</div><div class="fin"><button class="btn btn-sec" value="">Cancelar</button></div>`;
-  dlg.onclose=()=>{const m=dlg.returnValue;if(!m||!METODOS.includes(m))return;
-    const pagos=[...(Array.isArray(o.pagos)?o.pagos:[]),{m,monto:falta,t:Date.now()}];
-    escribir(updateDoc(ref(o.id),{pagos}));toast('#'+o.num+' pagado con '+m)};
+  dform.innerHTML=`<h2>Cobrar pedido #${esc(o.num)}</h2><p>${esc(o.cliente||'Sin nombre')} · ${col(falta)}</p><div class="fin"><button class="btn btn-sec" value="">Cancelar</button><button class="btn btn-maiz" value="Pagado">Marcar como pagado</button></div>`;
+  dlg.onclose=()=>{if(dlg.returnValue!=='Pagado')return;
+    const pagos=[...(Array.isArray(o.pagos)?o.pagos:[]),{m:'Pagado',monto:falta,t:Date.now()}];
+    escribir(updateDoc(ref(o.id),{pagos}));toast('#'+o.num+' marcado como pagado')};
   dlg.returnValue='';dlg.showModal();
 }
 function abrirAnular(o){
@@ -512,8 +510,6 @@ function renderCierre(){
   const val=lista.filter(o=>o.estado!=='anulada'),an=lista.filter(o=>o.estado==='anulada');
   const vendido=val.reduce((a,o)=>a+(+o.total||0),0),cobrado=val.reduce((a,o)=>a+Math.min(pagado(o),+o.total||0),0),pend=vendido-cobrado;
   $('cifras').innerHTML=`<div class="cifra grande"><span>Vendido</span><b>${col(vendido)}</b></div><div class="cifra"><span>Cobrado</span><b>${col(cobrado)}</b></div><div class="cifra${pend>0?' alerta':''}"><span>Pendiente de cobro</span><b>${col(pend)}</b></div><div class="cifra"><span>Pedidos</span><b>${val.length}</b></div>`;
-  const pm={};val.forEach(o=>(o.pagos||[]).forEach(p=>{pm[p.m]=(pm[p.m]||0)+(+p.monto||0)}));
-  barras($('porMetodo'),METODOS.filter(k=>pm[k]).map(k=>[k,pm[k],col(pm[k])]),'m');
   const pp={};val.forEach(o=>(o.items||[]).forEach(i=>{pp[i.n]=(pp[i.n]||0)+(+i.q||0)}));
   barras($('porProducto'),Object.entries(pp).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,v+' u.']),'');
   $('anuladas').innerHTML=an.length?an.map(o=>`<li><b>#${esc(o.num)} ${esc(o.cliente||'')}</b> · ${col(o.total)} — ${esc(itemsTxt(o))}<br><span style="color:var(--soft)">${esc(o.motivo||'Sin motivo')}${pagado(o)>0?' · tenía '+col(pagado(o))+' pagado':''}</span></li>`).join(''):'<li class="vacio" style="border:0">Ninguna.</li>';
