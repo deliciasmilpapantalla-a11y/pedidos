@@ -595,31 +595,32 @@ function revisarCampana(){
     orders.filter(o=>ids2.has(o.id)).forEach(o=>anunciar(o));
   }
 }
-let vozEs=null;
-function elegirVoz(){
-  try{const vs=speechSynthesis.getVoices()||[];vozEs=vs.find(v=>/^es[-_](CR|MX|US|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null}catch(e){}
+/* Voz grabada: archivos voz/<n>.mp3 ("Pedido número n, listo"), voz/listo.mp3 y voz/activado.mp3 */
+const bufs={};let colaHasta=0;
+async function clip(nombre){
+  if(bufs[nombre])return bufs[nombre];
+  const r=await fetch('voz/'+nombre+'.mp3');if(!r.ok)throw new Error('sin audio');
+  const ab=await r.arrayBuffer();
+  const buf=await new Promise((ok,mal)=>{const p=actx.decodeAudioData(ab,ok,mal);if(p&&p.then)p.then(ok,mal)});
+  return bufs[nombre]=buf;
 }
-try{if('speechSynthesis' in window){elegirVoz();speechSynthesis.onvoiceschanged=elegirVoz}}catch(e){}
-function textoAnuncio(o){
-  const n=String(o.num??'').trim(),c=String(o.cliente||'').trim();
-  if(n&&c)return 'Pedido número '+n+', '+c+', listo';
-  if(n)return 'Pedido número '+n+', listo';
-  if(c)return 'Pedido de '+c+', listo';
-  return 'Pedido listo';
-}
-function decir(txt){
+async function decirClip(nombre,espera){
+  if(!actx)return;
   try{
-    if(!('speechSynthesis' in window))return;
-    const u=new SpeechSynthesisUtterance(txt);
-    u.lang=vozEs?vozEs.lang:'es-ES';if(vozEs)u.voice=vozEs;u.rate=0.9;u.volume=1;
-    speechSynthesis.speak(u);
+    const buf=await clip(nombre);
+    const ahora=actx.currentTime,ini=Math.max(ahora+espera,colaHasta);
+    const s=actx.createBufferSource(),g=actx.createGain();g.gain.value=1;
+    s.buffer=buf;s.connect(g).connect(actx.destination);s.start(ini);
+    colaHasta=ini+buf.duration+0.4;
   }catch(e){}
 }
 function anunciar(o){
   if(!sonidoOn)return;
-  const txt=textoAnuncio(o);
-  setTimeout(()=>decir(txt),1300);
+  const n=String(o.num??'').trim();
+  const num=/^\d+$/.test(n)?parseInt(n,10):0;
+  decirClip(num>=1&&num<=200?String(num):'listo',1.4);
 }
+
 $('sonido').addEventListener('click',()=>{
   try{
     if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=AC?new AC():null}
@@ -629,8 +630,7 @@ $('sonido').addEventListener('click',()=>{
   sonidoOn=!sonidoOn;
   $('sonido').setAttribute('aria-pressed',String(sonidoOn));
   $('sonido').textContent=sonidoOn?'Sonido activado':'Activar sonido';
-  if(sonidoOn){campana();setTimeout(()=>decir('Sonido activado'),1300)}
-  else{try{speechSynthesis.cancel()}catch(e){}}
+  if(sonidoOn){campana();decirClip('activado',1.4);['listo','1','2','3'].forEach(x=>clip(x).catch(()=>{}))}
 });
 $('fs').addEventListener('click',()=>{try{const r=document.documentElement.requestFullscreen?.();r&&r.catch(()=>{})}catch(e){}});
 
