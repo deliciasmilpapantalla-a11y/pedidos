@@ -232,9 +232,10 @@ body.tv .toast button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .tk .prb.on{background:#F2B81F;border-color:#B8860B;color:#1A120A}
 .tk .prb:focus-visible{outline:5px solid #0B2F86;outline-offset:3px}
 .tk .pie{flex-wrap:nowrap;gap:calc(4px*var(--k));padding-left:calc(8px*var(--k));padding-right:calc(8px*var(--k))}
-.tk .okb{width:calc(36px*var(--k));height:calc(36px*var(--k));border-radius:50%;border:0;background:#1E7F45;color:#fff;font:700 calc(23px*var(--k))/1 Arial,Helvetica,sans-serif;display:grid;place-items:center;cursor:pointer;flex:none}
-.tk .okb:hover{background:#166536}
-.tk .okb:focus-visible{outline:5px solid #0B2F86;outline-offset:3px}
+.tk .okb{width:calc(36px*var(--k));height:calc(36px*var(--k));border-radius:50%;border:0;background:#0B2F86;color:#fff;padding:0;font:700 calc(23px*var(--k))/1 Arial,Helvetica,sans-serif;display:grid;place-items:center;cursor:pointer;flex:none}
+.tk .okb::before{content:'';width:42%;height:42%;border-radius:50%;background:#fff}
+.tk .okb:hover{background:#08236A}
+.tk .okb:focus-visible{outline:5px solid #F2B81F;outline-offset:3px}
 .tk.nuevo{animation:llega 1.2s ease 3}
 @keyframes llega{50%{box-shadow:0 0 0 12px var(--maiz)}}
 .tv-vacio{text-align:center;padding:14vh 24px;color:#D9C49B;font-size:max(22px,1.6vw)}
@@ -541,7 +542,7 @@ function renderTV(){
   if(!ls.length){$('tablero').className='tablero';$('tablero').innerHTML=`<div class="tv-vacio" style="grid-column:1/-1"><b>${cargado?'Sin pedidos en fila':'Conectando…'}</b>${cargado?'Los pedidos nuevos aparecen aquí al instante.':''}</div>`;return}
   const tarjeta=o=>{
     const pg=pagoDe(o),min=Math.max(0,Math.floor((now-(+o.creada||now))/60000)),nuevo=!primera&&!vistos.has(o.id+':'+(o.editada||0));
-    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}${o.preparado?' prep':''}">${o.preparado?'<div class="aviso">PEDIDO LISTO</div>':''}<div class="h">${encabezado(o,'n','c')}</div><div class="meta">${min<1?'Ahora':'Hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span><button type="button" class="prb${o.preparado?' on':''}" data-prep="${esc(o.id)}" aria-pressed="${o.preparado?'true':'false'}" aria-label="${o.preparado?'Quitar aviso de pedido listo':'Marcar pedido listo'}" title="Pedido listo">${o.preparado?'✓':''}</button><button type="button" class="okb" data-listo="${esc(o.id)}" aria-label="Marcar ${esc(identidad(o))} como entregado" title="Entregado">✓</button></div></article>`;
+    return `<article class="tk ${pg.k}${nuevo?' nuevo':''}${o.preparado?' prep':''}">${o.preparado?'<div class="aviso">PEDIDO LISTO</div>':''}<div class="h">${encabezado(o,'n','c')}</div><div class="meta">${min<1?'Ahora':'Hace '+min+' min'} · ${col(o.total)}</div><ul>${(o.items||[]).map(i=>`<li><b>${+i.q||0}</b> ${esc(i.n)}</li>`).join('')}</ul>${o.nota?`<p class="nota">${esc(o.nota)}</p>`:''}<div class="pie"><span class="pg">${esc(pg.t)}</span><button type="button" class="prb${o.preparado?' on':''}" data-prep="${esc(o.id)}" aria-pressed="${o.preparado?'true':'false'}" aria-label="${o.preparado?'Quitar aviso de pedido listo':'Marcar pedido listo'}" title="Pedido listo">${o.preparado?'✓':''}</button><button type="button" class="okb" data-listo="${esc(o.id)}" aria-label="Marcar ${esc(identidad(o))} como entregado" title="Entregado"></button></div></article>`;
   };
   const prep=ls.filter(o=>o.preparado).sort((a,b)=>(+a.preparado)-(+b.preparado)),pend=ls.filter(o=>!o.preparado);
   $('tablero').className='tablero';
