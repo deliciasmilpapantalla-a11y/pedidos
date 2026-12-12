@@ -595,7 +595,7 @@ function revisarCampana(){
     orders.filter(o=>ids2.has(o.id)).forEach(o=>anunciar(o));
   }
 }
-/* Voz grabada: archivos voz/<n>.mp3 ("Pedido número n, listo"), voz/listo.mp3 y voz/activado.mp3 */
+/* Voz grabada: archivos voz/<n>.mp3 ("Pedido número n, listo", n = 1 a 80), voz/listo.mp3 y voz/activado.mp3 */
 const bufs={};let colaHasta=0;
 async function clip(nombre){
   if(bufs[nombre])return bufs[nombre];
@@ -618,7 +618,7 @@ function anunciar(o){
   if(!sonidoOn)return;
   const n=String(o.num??'').trim();
   const num=/^\d+$/.test(n)?parseInt(n,10):0;
-  decirClip(num>=1&&num<=200?String(num):'listo',1.4);
+  decirClip(num>=1&&num<=80?String(num):'listo',1.4);
 }
 
 $('sonido').addEventListener('click',()=>{
