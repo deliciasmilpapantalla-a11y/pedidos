@@ -589,7 +589,36 @@ function revisarCampana(){
   if(prepVistos===null){prepVistos=new Set(ids);return}
   const nuevos=ids.filter(x=>!prepVistos.has(x));
   ids.forEach(x=>prepVistos.add(x));
-  if(nuevos.length&&!$('v-pantalla').hidden)campana();
+  if(nuevos.length&&!$('v-pantalla').hidden){
+    campana();
+    const ids2=new Set(nuevos.map(x=>x.split(':')[0]));
+    orders.filter(o=>ids2.has(o.id)).forEach(o=>anunciar(o));
+  }
+}
+let vozEs=null;
+function elegirVoz(){
+  try{const vs=speechSynthesis.getVoices()||[];vozEs=vs.find(v=>/^es[-_](CR|MX|US|419)/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null}catch(e){}
+}
+try{if('speechSynthesis' in window){elegirVoz();speechSynthesis.onvoiceschanged=elegirVoz}}catch(e){}
+function textoAnuncio(o){
+  const n=String(o.num??'').trim(),c=String(o.cliente||'').trim();
+  if(n&&c)return 'Pedido número '+n+', '+c+', listo';
+  if(n)return 'Pedido número '+n+', listo';
+  if(c)return 'Pedido de '+c+', listo';
+  return 'Pedido listo';
+}
+function decir(txt){
+  try{
+    if(!('speechSynthesis' in window))return;
+    const u=new SpeechSynthesisUtterance(txt);
+    u.lang=vozEs?vozEs.lang:'es-ES';if(vozEs)u.voice=vozEs;u.rate=0.9;u.volume=1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function anunciar(o){
+  if(!sonidoOn)return;
+  const txt=textoAnuncio(o);
+  setTimeout(()=>decir(txt),1300);
 }
 $('sonido').addEventListener('click',()=>{
   try{
@@ -600,7 +629,8 @@ $('sonido').addEventListener('click',()=>{
   sonidoOn=!sonidoOn;
   $('sonido').setAttribute('aria-pressed',String(sonidoOn));
   $('sonido').textContent=sonidoOn?'Sonido activado':'Activar sonido';
-  if(sonidoOn)campana();
+  if(sonidoOn){campana();setTimeout(()=>decir('Sonido activado'),1300)}
+  else{try{speechSynthesis.cancel()}catch(e){}}
 });
 $('fs').addEventListener('click',()=>{try{const r=document.documentElement.requestFullscreen?.();r&&r.catch(()=>{})}catch(e){}});
 
