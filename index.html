@@ -190,16 +190,18 @@ body.tv .toast{bottom:24px;font-size:22px;font-family:Arial,Helvetica,sans-serif
 body.tv .toast button{font-size:22px;min-height:52px;padding:10px 20px}
 body.tv .toast button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .tv-v{--k:1;min-height:100vh;background:var(--comal);color:#FFF3D6;padding:0 0 22px;font-family:Arial,Helvetica,sans-serif;font-size:18px;line-height:1.25}
-.tv-cab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:14px 20px}
+.tv-cab{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:14px 12px}
 .tv-cab h1{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:max(27px,2.2vw);color:var(--maiz)}
 .tv-tabs{display:flex;gap:10px;flex-wrap:wrap}
 .tv-cab .tv-tabs button{font-size:max(22px,1.6vw);padding:8px 22px;min-height:52px;color:#F1DCAE;border-color:#6B4E2A}
 .tv-cab .tv-tabs button[aria-selected=true]{background:var(--maiz);border-color:var(--maiz);color:#1A120A}
+.tv-cab #sonido{border-color:#F2B81F;color:#F2B81F}
+.tv-cab #sonido[aria-pressed=true]{border-color:#2E7D4A;color:#7FE0A2}
 .tv-cab button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .tk.listo{border-top-color:#1E7F45}
 .tk.listo .h .t{color:#1E7F45}
 .tv-cab .reloj{margin-left:auto;font-weight:700;font-size:max(27px,2vw)}
-.tv-cab button{font-family:Arial,Helvetica,sans-serif;background:transparent;color:#D9C49B;border:2px solid #4A3620;border-radius:999px;padding:8px 16px;font-size:18px;font-weight:700;min-height:44px}
+.tv-cab button{font-family:Arial,Helvetica,sans-serif;background:transparent;color:#D9C49B;border:2px solid #4A3620;border-radius:999px;padding:6px 12px;font-size:16px;font-weight:700;min-height:44px}
 .tablero{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(max(205px,16vw)*(0.35 + 0.65*var(--k))),1fr));gap:calc(10px*var(--k));padding:0 calc(12px*var(--k))}
 .tablero.split{display:flex;align-items:flex-start;gap:calc(16px*var(--k))}
 .col-listos{flex:0 0 calc(max(215px,17vw)*var(--k));display:grid;gap:calc(12px*var(--k));background:#16351F;border:2px solid #2E7D4A;border-radius:calc(20px*var(--k));padding:calc(10px*var(--k))}
@@ -249,6 +251,7 @@ body.tv .toast button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       <button type="button" role="tab" id="tabListos" data-tv="listos" aria-selected="false">Entregados</button>
     </div>
     <span class="reloj" id="tvReloj"></span>
+    <button type="button" id="sonido" aria-pressed="false">Activar sonido</button>
     <button type="button" id="fs">Pantalla completa</button>
   </div>
   <div class="tablero" id="tablero"></div>
@@ -563,6 +566,42 @@ document.addEventListener('click',e=>{
   escribir(updateDoc(ref(o.id),{estado:'lista',cambio:Date.now()}));
   toast(identidad(o)+' entregado',()=>escribir(updateDoc(ref(o.id),{estado:'activa'})));
 });
+/* ---------- campana de Pedido listo ---------- */
+let actx=null,sonidoOn=false,prepVistos=null;
+function campana(){
+  if(!sonidoOn||!actx)return;
+  try{
+    const t0=actx.currentTime;
+    [[1318.5,0],[987.8,0.32]].forEach(([f,d])=>{
+      [1,2.76].forEach((m,i)=>{
+        const o=actx.createOscillator(),g=actx.createGain();
+        o.type='sine';o.frequency.value=f*m;
+        g.gain.setValueAtTime(0.0001,t0+d);
+        g.gain.exponentialRampToValueAtTime(i?0.12:0.5,t0+d+0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001,t0+d+1.6);
+        o.connect(g).connect(actx.destination);o.start(t0+d);o.stop(t0+d+1.7);
+      });
+    });
+  }catch(e){}
+}
+function revisarCampana(){
+  const ids=orders.filter(o=>o.estado==='activa'&&o.preparado).map(o=>o.id+':'+o.preparado);
+  if(prepVistos===null){prepVistos=new Set(ids);return}
+  const nuevos=ids.filter(x=>!prepVistos.has(x));
+  ids.forEach(x=>prepVistos.add(x));
+  if(nuevos.length&&!$('v-pantalla').hidden)campana();
+}
+$('sonido').addEventListener('click',()=>{
+  try{
+    if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=AC?new AC():null}
+    if(actx&&actx.state==='suspended')actx.resume();
+  }catch(e){actx=null}
+  if(!actx){$('sonido').textContent='Sonido no disponible';return}
+  sonidoOn=!sonidoOn;
+  $('sonido').setAttribute('aria-pressed',String(sonidoOn));
+  $('sonido').textContent=sonidoOn?'Sonido activado':'Activar sonido';
+  if(sonidoOn)campana();
+});
 $('fs').addEventListener('click',()=>{try{const r=document.documentElement.requestFullscreen?.();r&&r.catch(()=>{})}catch(e){}});
 
 /* ---------- cierre ---------- */
@@ -609,6 +648,7 @@ function suscribir(){
   timer=setTimeout(()=>{if(!cargado)estado('Sin conexión por ahora. Puede seguir ingresando pedidos: se suben solos cuando vuelva la señal.',true)},10000);
   unsub=onSnapshot(query(ordenesCol,where('dia','==',dia)),{includeMetadataChanges:true},s=>{
     orders=s.docs.map(d=>({id:d.id,...d.data()}));
+    revisarCampana();
     if(!s.metadata.fromCache){cargado=true;clearTimeout(timer);estado(s.metadata.hasPendingWrites?'Subiendo cambios…':'En línea · '+nombre(me))}
     else if(!cargado&&s.docs.length){cargado=true}
     renderTodo();
@@ -619,7 +659,7 @@ addEventListener('offline',()=>estado('Sin señal. Los pedidos se guardan en est
 
 setInterval(()=>{
   const h=fechaLocal(new Date());
-  if(h!==dia&&me){dia=h;if(!unsubC){cierreDia=h;$('cierreDia').value=h}orders=[];vistos.clear();primera=true;suscribir()}
+  if(h!==dia&&me){dia=h;if(!unsubC){cierreDia=h;$('cierreDia').value=h}orders=[];vistos.clear();prepVistos=null;primera=true;suscribir()}
   if(!$('v-pantalla').hidden)renderTV();
 },20000);
 
@@ -638,7 +678,7 @@ onAuthStateChanged(auth,u=>{
   me=u?low(u.email):null;
   puedeAnular=!!me;puedeEscribir=!!me;
   $('avisoRO').hidden=!me||puedeEscribir;
-  orders=[];cargado=false;vistos.clear();primera=true;limpiar();
+  orders=[];cargado=false;vistos.clear();prepVistos=null;primera=true;limpiar();
   if(me){estado('Conectando…');$('clave').value='';suscribir()}
   mostrar();renderTodo();
 });
