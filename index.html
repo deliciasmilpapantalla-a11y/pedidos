@@ -630,7 +630,10 @@ $('sonido').addEventListener('click',()=>{
   sonidoOn=!sonidoOn;
   $('sonido').setAttribute('aria-pressed',String(sonidoOn));
   $('sonido').textContent=sonidoOn?'Sonido activado':'Activar sonido';
-  if(sonidoOn){campana();decirClip('activado',1.4);['listo','1','2','3'].forEach(x=>clip(x).catch(()=>{}))}
+  if(sonidoOn){
+    try{const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start(0)}catch(e){}
+    ['listo','1','2','3'].forEach(x=>clip(x).catch(()=>{}));
+  }
 });
 $('fs').addEventListener('click',()=>{try{const r=document.documentElement.requestFullscreen?.();r&&r.catch(()=>{})}catch(e){}});
 
