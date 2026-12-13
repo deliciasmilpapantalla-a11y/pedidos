@@ -328,11 +328,11 @@ const MENU=[
   {id:'pd',n:'Tortipizza doble queso',p:2800,g:'Tortipizzas'},
   {id:'pp',n:'Tortipizza suprema',p:3400,g:'Tortipizzas'},
   {id:'po',n:'Tortipizza sin olores',p:2700,g:'Tortipizzas'},
-  {id:'eq',n:'E. queso',p:1100,g:'Empanadas'},
-  {id:'ec',n:'E. papa',p:1100,g:'Empanadas'},
+  {id:'ea',n:'E. carne',p:1100,g:'Empanadas'},
   {id:'ef',n:'E. frijol con chicharrón',p:1100,g:'Empanadas'},
   {id:'el',n:'E. pollo',p:1100,g:'Empanadas'},
-  {id:'ea',n:'E. carne',p:1100,g:'Empanadas'},
+  {id:'ec',n:'E. papa',p:1100,g:'Empanadas'},
+  {id:'eq',n:'E. queso',p:1100,g:'Empanadas'},
   {id:'ff',n:'F. frutas',p:700,g:'Frescos'},
   {id:'fp',n:'F. piña',p:700,g:'Frescos'},
   {id:'cn',n:'Café negro',p:500,g:'Frescos'},
@@ -602,7 +602,7 @@ function revisarCampana(){
     orders.filter(o=>ids2.has(o.id)).forEach(o=>anunciar(o));
   }
 }
-/* Voz grabada: archivos voz/<n>.mp3 ("Pedido número n, listo", n = 1 a 80), voz/listo.mp3 y voz/activado.mp3 */
+/* Voz grabada: archivos voz/<n>.mp3 ("Pedido número n, listo", n = 1 a 99), voz/listo.mp3 y voz/activado.mp3 */
 const bufs={};let colaHasta=0;
 async function clip(nombre){
   if(bufs[nombre])return bufs[nombre];
@@ -625,7 +625,7 @@ function anunciar(o){
   if(!sonidoOn)return;
   const n=String(o.num??'').trim();
   const num=/^\d+$/.test(n)?parseInt(n,10):0;
-  decirClip(num>=1&&num<=80?String(num):'listo',1.4);
+  decirClip(num>=1&&num<=99?String(num):'listo',1.4);
 }
 
 $('sonido').addEventListener('click',()=>{
