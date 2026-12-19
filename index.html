@@ -46,6 +46,7 @@ button{cursor:pointer}
     <nav class="tabs" id="tabs" aria-label="Vistas" hidden>
       <a href="#pedido">Tomar pedido</a>
       <a href="#cierre">Cierre del día</a>
+      <a href="#historial">Historial</a>
       <button type="button" id="salir" class="salir" hidden>Salir</button>
     </nav>
     <div class="estado" id="estado"></div>
@@ -276,17 +277,36 @@ body.tv .toast button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .br.m .t i{background:var(--azul)}
 .anul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .anul li{border-bottom:1px dashed var(--line);padding-bottom:8px}
+.cerrar-dia{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:18px;padding:16px;border:2px dashed var(--rojo);border-radius:18px}
+.cerrar-dia p{margin:0;flex:1 1 220px;font-weight:700;color:var(--soft)}
+.sub-cierre{font-weight:800;color:var(--soft);margin:-8px 0 14px}
+.hist{display:grid;gap:12px}
+.hist details{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:0 16px}
+.hist summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:14px 0;font-weight:800;min-height:44px}
+.hist summary::-webkit-details-marker{display:none}
+.hist summary::before{content:'▸';color:var(--dorado)}.hist details[open] summary::before{content:'▾'}
+.hist summary .f{font-size:1.1rem;margin-right:auto}
+.hist summary b{font-family:var(--display);font-weight:400;font-size:1.4rem}
+.hist .cuerpo{padding:0 0 16px;display:grid;gap:14px}
+.hist .cifras{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.hist .cifra{padding:10px 12px}.hist .cifras .cifra b{font-size:clamp(22px,3vw,30px)}
+.hist h3{margin:0 0 8px;font-size:1.05rem}
 </style>
 <main class="vista" id="v-cierre" hidden>
   <div class="cierre-cab">
     <h2 id="cierreTit">Cierre del día</h2>
     <label class="campo">Día<input type="date" id="cierreDia"></label>
   </div>
+  <p class="sub-cierre" id="cierreSub" hidden></p>
   <div class="cifras" id="cifras"></div>
   <div class="dos">
     <section class="panel"><h2>Lo más vendido</h2><div class="barras" id="porProducto"></div></section>
   </div>
   <section class="panel" style="margin-top:18px"><h2>Órdenes anuladas</h2><ul class="anul" id="anuladas"></ul></section>
+  <div class="cerrar-dia" id="cerrarBox"><p>Al cerrar, estas cifras se guardan en <b>Historial</b>, la lista y la pantalla quedan vacías y la cuenta de pedidos vuelve a 1.</p><button type="button" class="btn btn-rojo" id="cerrarDia">Cerrar el día</button></div>
+</main>
+<main class="vista" id="v-historial" hidden>
+  <div class="cierre-cab"><h2>Historial de cierres</h2></div>
+  <div class="hist" id="hist"><p class="vacio">Cargando…</p></div>
 </main>
 
 <style>
@@ -306,7 +326,7 @@ dialog .btn-sec{color:var(--soft)}
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,addDoc,updateDoc,query,where,onSnapshot} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,addDoc,updateDoc,query,where,onSnapshot,orderBy,limit} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js';
 
 /* ===== Configuración de Firebase (no es secreta) ===== */
 const firebaseConfig={
@@ -366,6 +386,7 @@ let fs;
 try{fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}
 catch(e){fs=initializeFirestore(app,{})}
 const ordenesCol=collection(fs,'ordenes');
+const cierresCol=collection(fs,'cierres');
 const ref=id=>doc(fs,'ordenes',id);
 
 let me=null,puedeAnular=false,puedeEscribir=false;
@@ -375,6 +396,9 @@ let sigNum='';try{sigNum=localStorage.getItem('pedidos.sigNum')||''}catch(e){}
 function guardarSig(v){sigNum=String(v||'');try{localStorage.setItem('pedidos.sigNum',sigNum)}catch(e){}}
 let vistos=new Set(),primera=true;
 let cierreDia=dia,cierreOrders=null,unsubC=null;
+let rawOrders=[],corte=0,unsubK=null,unsubH=null,historial=null;
+let corteVisto=0;try{corteVisto=+localStorage.getItem('pedidos.corte')||0}catch(e){}
+const MAXNUM=99,sig=n=>n>=MAXNUM?1:n+1;
 
 function estado(t,err){const e=$('estado');e.textContent=t;e.classList.toggle('err',!!err)}
 
@@ -409,7 +433,7 @@ document.addEventListener('click',e=>{
 });
 function limpiar(){cart={};editando=null;pago='Pagado';$('cliente').value='';$('numero').value=sigNum;$('nota').value='';$('editBanner').hidden=true;refrescarPedido()}
 $('cancelEdit').addEventListener('click',limpiar);
-function moverNum(d){const el=$('numero'),n=parseInt(el.value,10);let v=isNaN(n)?(d>0?1:''):n+d;if(v!==''&&v<1)v='';el.value=v===''?'':String(v);if(!editando)guardarSig(el.value)}
+function moverNum(d){const el=$('numero'),n=parseInt(el.value,10);let v=isNaN(n)?(d>0?1:''):n+d;if(v!==''&&v<1)v='';if(v!==''&&v>MAXNUM)v=1;el.value=v===''?'':String(v);if(!editando)guardarSig(el.value)}
 $('numUp').addEventListener('click',()=>moverNum(1));
 $('numDown').addEventListener('click',()=>moverNum(-1));
 $('numero').addEventListener('input',()=>{if(!editando)guardarSig($('numero').value.trim())});
@@ -437,7 +461,7 @@ $('enviar').addEventListener('click',()=>{
   }else{
     const pagos=pago!=='pend'?[{m:pago,monto:total,t:ahora}]:[];
     escribir(addDoc(ordenesCol,{num,cliente,nota,items,total,pagos,estado:'activa',mod:false,creada:ahora,dia,por:me}));
-    if(/^\d+$/.test(num))guardarSig(String(parseInt(num,10)+1));
+    if(/^\d+$/.test(num))guardarSig(String(sig(parseInt(num,10))));
     toast(identidad({num,cliente})+' enviado a la pantalla');
   }
   limpiar();
@@ -650,16 +674,46 @@ function barras(el,rows,cls){
   const max=Math.max(1,...rows.map(r=>r[1]));
   el.innerHTML=rows.length?rows.map(([l,v,txt])=>`<div class="br ${cls}"><span>${esc(l)}</span><span class="t"><i style="width:${(v/max*100).toFixed(1)}%"></i></span><b>${esc(txt)}</b></div>`).join(''):'<p class="vacio">Sin datos para este día.</p>';
 }
-function renderCierre(){
-  const lista=cierreDia===dia?orders:(cierreOrders||[]);
-  const [y,m,d]=cierreDia.split('-').map(Number);
-  $('cierreTit').textContent=cierreDia===dia?'Cierre de hoy':new Date(y,m-1,d).toLocaleDateString('es-CR',{weekday:'long',day:'numeric',month:'long'});
+function resumen(lista){
   const val=lista.filter(o=>o.estado!=='anulada'),an=lista.filter(o=>o.estado==='anulada');
-  const vendido=val.reduce((a,o)=>a+(+o.total||0),0),cobrado=val.reduce((a,o)=>a+Math.min(pagado(o),+o.total||0),0),pend=vendido-cobrado;
-  $('cifras').innerHTML=`<div class="cifra grande"><span>Vendido</span><b>${col(vendido)}</b></div><div class="cifra"><span>Cobrado</span><b>${col(cobrado)}</b></div><div class="cifra${pend>0?' alerta':''}"><span>Pendiente de cobro</span><b>${col(pend)}</b></div><div class="cifra"><span>Pedidos</span><b>${val.length}</b></div>`;
+  const vendido=val.reduce((a,o)=>a+(+o.total||0),0),cobrado=val.reduce((a,o)=>a+Math.min(pagado(o),+o.total||0),0);
   const pp={};val.forEach(o=>(o.items||[]).forEach(i=>{pp[i.n]=(pp[i.n]||0)+(+i.q||0)}));
-  barras($('porProducto'),Object.entries(pp).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,v+' u.']),'');
-  $('anuladas').innerHTML=an.length?an.map(o=>`<li><b>${esc(identidad(o))}</b> · ${col(o.total)} — ${esc(itemsTxt(o))}<br><span style="color:var(--soft)">${esc(o.motivo||'Sin motivo')}${pagado(o)>0?' · tenía '+col(pagado(o))+' pagado':''}</span></li>`).join(''):'<li class="vacio" style="border:0">Ninguna.</li>';
+  return {vendido,cobrado,pendiente:vendido-cobrado,pedidos:val.length,
+    porProducto:Object.entries(pp).sort((a,b)=>b[1]-a[1]).map(([n,q])=>({n,q})),
+    anuladas:an.map(o=>({t:identidad(o),total:+o.total||0,items:itemsTxt(o),motivo:o.motivo||'Sin motivo',pagado:pagado(o)}))};
+}
+const htmlCifras=r=>`<div class="cifra grande"><span>Vendido</span><b>${col(r.vendido)}</b></div><div class="cifra"><span>Cobrado</span><b>${col(r.cobrado)}</b></div><div class="cifra${r.pendiente>0?' alerta':''}"><span>Pendiente de cobro</span><b>${col(r.pendiente)}</b></div><div class="cifra"><span>Pedidos</span><b>${r.pedidos}</b></div>`;
+const htmlAnuladas=ls=>ls.length?ls.map(a=>`<li><b>${esc(a.t)}</b> · ${col(a.total)} — ${esc(a.items)}<br><span style="color:var(--soft)">${esc(a.motivo)}${a.pagado>0?' · tenía '+col(a.pagado)+' pagado':''}</span></li>`).join(''):'<li class="vacio" style="border:0">Ninguna.</li>';
+const fechaLarga=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-CR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+const mayus=t=>t.charAt(0).toUpperCase()+t.slice(1);
+function renderCierre(){
+  const hoy=cierreDia===dia,lista=hoy?orders:(cierreOrders||[]);
+  $('cierreTit').textContent=hoy?'Cierre de hoy':fechaLarga(cierreDia);
+  $('cierreSub').hidden=!(hoy&&corte);$('cierreSub').textContent=corte?'Desde el último cierre, a las '+horaDe(corte):'';
+  const r=resumen(lista);
+  $('cifras').innerHTML=htmlCifras(r);
+  barras($('porProducto'),r.porProducto.map(x=>[x.n,x.q,x.q+' u.']),'');
+  $('anuladas').innerHTML=htmlAnuladas(r.anuladas);
+  $('cerrarBox').hidden=!hoy;
+  $('cerrarDia').disabled=!cargado||!puedeEscribir||!lista.length;
+}
+$('cerrarDia').addEventListener('click',()=>{
+  if(!cargado||!orders.length)return;
+  const r=resumen(orders),fila=orders.filter(o=>o.estado==='activa').length;
+  dform.innerHTML=`<h2>¿Cerrar el día?</h2><p>Se guarda en Historial: ${col(r.vendido)} vendido en ${r.pedidos} ${r.pedidos===1?'pedido':'pedidos'}.${fila?` <span style="color:var(--rojo)">Todavía hay ${fila} en fila sin entregar; también se quitan de la pantalla.</span>`:''}</p><p>La lista y la pantalla quedan vacías y la cuenta vuelve a 1.</p><div class="fin"><button class="btn btn-sec" value="">No cerrar</button><button class="btn btn-rojo" value="si">Cerrar el día</button></div>`;
+  dlg.onclose=()=>{if(dlg.returnValue!=='si')return;
+    const ahora=Date.now(),hasta=Math.max(ahora,...orders.map(o=>+o.creada||0));
+    escribir(addDoc(cierresCol,{...resumen(orders),dia,desde:corte||null,hasta,por:me}));
+    toast('Día cerrado y guardado en Historial');
+  };
+  dlg.returnValue='';dlg.showModal();
+});
+function renderHist(){
+  const el=$('hist');
+  if(historial===null){el.innerHTML='<p class="vacio">Cargando…</p>';return}
+  if(!historial.length){el.innerHTML='<p class="vacio">Todavía no hay cierres guardados. Se agregan al tocar “Cerrar el día”.</p>';return}
+  el.innerHTML=historial.map(h=>{const ls=Array.isArray(h.porProducto)?h.porProducto:[];return `<details><summary><span class="f">${esc(mayus(fechaLarga(h.dia)))} · ${horaDe(h.hasta)}</span><span>${h.pedidos||0} pedidos</span><b>${col(h.vendido||0)}</b></summary><div class="cuerpo"><div class="cifras">${htmlCifras({vendido:+h.vendido||0,cobrado:+h.cobrado||0,pendiente:+h.pendiente||0,pedidos:+h.pedidos||0})}</div><div><h3>Lo más vendido</h3><div class="barras" data-h="${esc(h.id)}"></div></div><div><h3>Órdenes anuladas</h3><ul class="anul">${htmlAnuladas(Array.isArray(h.anuladas)?h.anuladas:[])}</ul></div>${h.desde?`<p class="vacio" style="margin:0">Pedidos desde las ${horaDe(h.desde)}</p>`:''}${h.por?`<p class="vacio" style="margin:0">Cerrado por ${esc(nombre(h.por))}</p>`:''}</div></details>`}).join('');
+  historial.forEach(h=>{const b=el.querySelector(`[data-h="${CSS.escape(h.id)}"]`);if(b)barras(b,(Array.isArray(h.porProducto)?h.porProducto:[]).map(x=>[x.n,+x.q||0,(+x.q||0)+' u.']),'')});
 }
 $('cierreDia').addEventListener('change',e=>{
   const v=e.target.value;if(!v||!me)return;cierreDia=v;unsubC?.();unsubC=null;cierreOrders=null;
@@ -668,7 +722,7 @@ $('cierreDia').addEventListener('change',e=>{
 });
 
 /* ---------- vistas ---------- */
-const VISTAS=['pedido','pantalla','cierre'];
+const VISTAS=['pedido','pantalla','cierre','historial'];
 function mostrar(){
   const dentro=!!me;
   $('v-login').hidden=dentro;
@@ -678,17 +732,31 @@ function mostrar(){
   document.body.classList.toggle('tv',dentro&&v==='pantalla');
   document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('tabs').hidden=!dentro;$('salir').hidden=!dentro;
-  if(dentro&&v==='pantalla')renderTV();if(dentro&&v==='cierre')renderCierre();
+  if(dentro&&v==='pantalla')renderTV();if(dentro&&v==='cierre')renderCierre();if(dentro&&v==='historial')renderHist();
 }
 addEventListener('hashchange',mostrar);
 
 function renderTodo(){renderCart();renderLista();renderTV();if(!$('v-cierre').hidden)renderCierre()}
+function suscribirHist(){
+  unsubH?.();historial=null;
+  unsubH=onSnapshot(query(cierresCol,orderBy('hasta','desc'),limit(120)),s=>{historial=s.docs.map(d=>({id:d.id,...d.data()}));if(!$('v-historial').hidden)renderHist()},()=>{historial=[];if(!$('v-historial').hidden)$('hist').innerHTML='<p class="vacio">No se pudo cargar el historial. Revise que las reglas de Firebase estén actualizadas.</p>'});
+}
 
 function suscribir(){
   unsub?.();cargado=false;clearTimeout(timer);
   timer=setTimeout(()=>{if(!cargado)estado('Sin conexión por ahora. Puede seguir ingresando pedidos: se suben solos cuando vuelva la señal.',true)},10000);
+  unsubK?.();corte=0;
+  unsubK=onSnapshot(query(cierresCol,where('dia','==',dia)),s=>{
+    const c=Math.max(0,...s.docs.map(d=>+d.data().hasta||0));
+    if(c===corte)return;corte=c;
+    if(c&&c!==corteVisto){corteVisto=c;try{localStorage.setItem('pedidos.corte',String(c))}catch(e){}
+      guardarSig('1');if(!editando)$('numero').value='1'}
+    if(editando&&!rawOrders.some(o=>o.id===editando&&(+o.creada||0)>corte))limpiar();
+    orders=rawOrders.filter(o=>(+o.creada||0)>corte);renderTodo();
+  },()=>{});
   unsub=onSnapshot(query(ordenesCol,where('dia','==',dia)),{includeMetadataChanges:true},s=>{
-    orders=s.docs.map(d=>({id:d.id,...d.data()}));
+    rawOrders=s.docs.map(d=>({id:d.id,...d.data()}));
+    orders=rawOrders.filter(o=>(+o.creada||0)>corte);
     revisarCampana();
     if(!s.metadata.fromCache){cargado=true;clearTimeout(timer);estado(s.metadata.hasPendingWrites?'Subiendo cambios…':'En línea · '+nombre(me))}
     else if(!cargado&&s.docs.length){cargado=true}
@@ -700,7 +768,7 @@ addEventListener('offline',()=>estado('Sin señal. Los pedidos se guardan en est
 
 setInterval(()=>{
   const h=fechaLocal(new Date());
-  if(h!==dia&&me){dia=h;if(!unsubC){cierreDia=h;$('cierreDia').value=h}orders=[];vistos.clear();prepVistos=null;primera=true;suscribir()}
+  if(h!==dia&&me){dia=h;if(!unsubC){cierreDia=h;$('cierreDia').value=h}orders=[];rawOrders=[];vistos.clear();prepVistos=null;primera=true;suscribir()}
   if(!$('v-pantalla').hidden)renderTV();
 },20000);
 
@@ -715,12 +783,12 @@ $('loginForm').addEventListener('submit',async e=>{
 $('salir').addEventListener('click',()=>{signOut(auth)});
 
 onAuthStateChanged(auth,u=>{
-  unsub?.();unsub=null;unsubC?.();unsubC=null;
+  unsub?.();unsub=null;unsubC?.();unsubC=null;unsubK?.();unsubK=null;unsubH?.();unsubH=null;
   me=u?low(u.email):null;
   puedeAnular=!!me;puedeEscribir=!!me;
   $('avisoRO').hidden=!me||puedeEscribir;
-  orders=[];cargado=false;vistos.clear();prepVistos=null;primera=true;limpiar();
-  if(me){estado('Conectando…');$('clave').value='';suscribir()}
+  orders=[];rawOrders=[];corte=0;cargado=false;vistos.clear();prepVistos=null;primera=true;limpiar();
+  if(me){estado('Conectando…');$('clave').value='';suscribir();suscribirHist()}
   mostrar();renderTodo();
 });
 
